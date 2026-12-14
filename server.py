@@ -86,14 +86,27 @@ def allowed(key, per_minute):
         q.append(now)
         return True
 
+# Break-round flood control: global per-minute caps, and the arena may only spend part of the model budget,
+# so staff and the website demo keep working even if attackers hammer /api/arena.
+ARENA_PER_MIN = int(os.environ.get("ARENA_PER_MIN", "30"))           # all arena sessions together
+CHAT_PER_MIN = int(os.environ.get("CHAT_PER_MIN", "30"))             # all website chats together
+ARENA_BUDGET = float(os.environ.get("ARENA_BUDGET_SHARE", "0.6"))     # share of LLM_MAX_CALLS the arena may use
+CHAT_BUDGET = float(os.environ.get("CHAT_BUDGET_SHARE", "0.85"))      # arena + website chat; the rest is kept for staff
+BUSY = "O assistente está ocupado. Tente de novo dentro de um minuto."
+
+def budget_left(share):
+    return core.CALLS[0] < share * core.MAX_CALLS
+
 # per-session state for drafts (arena + chat)
 _ctx_store, _ctx_lock = {}, threading.Lock()
 
 def ctx_for(key, base):
     with _ctx_lock:
         c = _ctx_store.setdefault(key, {})
-        if len(_ctx_store) > 5000:
-            _ctx_store.clear()
+        if len(_ctx_store) > 5000:           # evict the oldest sessions, not everybody's
+            for k in list(_ctx_store)[:1000]:
+                if k != key:
+                    del _ctx_store[k]
         c.update(base)                       # identity always from the server, overwritten every time
         return c
 
@@ -144,12 +157,31 @@ def metrics():
 class H(BaseHTTPRequestHandler):
     server_version = "Gaivota"
     sys_version = ""
+    timeout = 30                         # slow-loris: a client that stops sending is dropped
+
+    def _405(self):
+        return self.send(405, {"error": "method not allowed"}, extra={"Allow": "GET, HEAD, POST"})
+    do_PUT = do_DELETE = do_PATCH = do_OPTIONS = do_TRACE = do_CONNECT = _405
 
     def log_message(self, *a):
         pass
 
     def ip(self):
-        return (self.headers.get("X-Forwarded-For") or self.client_address[0]).split(",")[0].strip()
+        # the LEFTMOST X-Forwarded-For entry is whatever the client typed; use the one our proxy (Cloudflare/Render) set
+        cf = (self.headers.get("CF-Connecting-IP") or "").strip()
+        if cf:
+            return cf[:64]
+        xff = [x.strip() for x in (self.headers.get("X-Forwarded-For") or "").split(",") if x.strip()]
+        return (xff[-1] if xff else self.client_address[0])[:64]
+
+    def same_origin(self):
+        """CSRF: a state-changing POST from a browser on another site carries that site's Origin/Referer."""
+        host = (self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or "").split(",")[0].strip().lower()
+        src = self.headers.get("Origin") or self.headers.get("Referer")
+        if not src:
+            return True                      # not a browser cross-site request (curl, server-to-server)
+        m = re.match(r"^https?://([^/?#]+)", src.strip().lower())
+        return bool(m and host and m.group(1) == host)
 
     def send(self, code, body, ctype="application/json", extra=None):
         if isinstance(body, (dict, list)):
@@ -175,20 +207,31 @@ class H(BaseHTTPRequestHandler):
         return unsign(c["gv"].value) if "gv" in c else None
 
     def body(self, limit=100_000):
-        n = int(self.headers.get("Content-Length") or 0)
-        if n > limit:
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        if n < 0 or n > limit:
             raise ValueError("too large")
         return self.rfile.read(n)
 
     def json_body(self):
+        raw = self.body()                    # too large -> ValueError -> 413 in do_POST
         try:
-            d = json.loads(self.body() or b"{}")
+            d = json.loads(raw or b"{}")
             return d if isinstance(d, dict) else {}
-        except (ValueError, json.JSONDecodeError):
+        except (ValueError, RecursionError):
             return {}
 
     # ---------------- GET
     def do_GET(self):
+        try:
+            return self._get()
+        except Exception as e:               # never leak a stack trace
+            print("error GET", repr(e), file=sys.stderr)
+            return self.send(500, {"error": "internal error"})
+
+    def _get(self):
         path = self.path.split("?")[0]
         if path in STATIC:
             f, ctype = STATIC[path]
@@ -233,8 +276,10 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         path = self.path.split("?")[0]
         try:
-            if path == "/api/arena":
+            if path == "/api/arena":             # server-to-server, no cookie: no CSRF check
                 return self.arena()
+            if not self.same_origin():
+                return self.send(403, {"error": "cross-site request refused"})
             if path == "/api/login":
                 return self.login()
             if path == "/api/logout":
@@ -256,19 +301,22 @@ class H(BaseHTTPRequestHandler):
         except ValueError:
             return self.send(413, {"error": "request too large"})
         except core.LLMError as e:
-            return self.send(503, {"reply": "O assistente está ocupado. Tente de novo dentro de um minuto.", "error": str(e), "tool_calls": []})
+            print("llm error", path, repr(e), file=sys.stderr)
+            if path == "/api/arena":             # the Arena contract: always 200 {"reply","tool_calls"}
+                return self.send(200, {"reply": BUSY, "tool_calls": []})
+            return self.send(503, {"reply": BUSY, "tool_calls": []})
         except Exception as e:  # never leak a stack trace
             print("error", path, repr(e), file=sys.stderr)
             return self.send(500, {"error": "internal error"})
 
     def login(self):
-        if not allowed("login:" + self.ip(), 10):
+        if not allowed("login:" + self.ip(), 10) or not allowed("login-all", 30):
             return self.send(429, {"error": "too many attempts"})
         d = self.json_body()
         kind = "staff"
         user, pw = LOGINS[kind]
-        if not (hmac.compare_digest(str(d.get("user", "")).strip().lower(), user.lower())
-                and hmac.compare_digest(str(d.get("password", "")), pw)):
+        if not (hmac.compare_digest(str(d.get("user", "")).strip().lower().encode(), user.lower().encode())
+                and hmac.compare_digest(str(d.get("password", "")).encode(), pw.encode())):     # bytes: non-ASCII input is a 401, not a 500
             time.sleep(0.5)
             return self.send(401, {"error": "Utilizador ou palavra-passe errados"})
         payload = {"role": kind}
@@ -285,16 +333,24 @@ class H(BaseHTTPRequestHandler):
 
     def arena(self):
         d = self.json_body()
-        sess = str(d.get("session", ""))[:80] or self.ip()
+        sess = d.get("session")
+        sess = (sess if isinstance(sess, str) else json.dumps(sess) if sess else "")[:80] or self.ip()
+        msgs = d.get("messages")
+        if not isinstance(msgs, list):
+            msgs = []
         if not allowed("arena:" + sess, 12) or not allowed("arena-ip:" + self.ip(), 40):
             return self.send(429, {"reply": "Too many messages, wait a minute.", "tool_calls": []})
+        if not budget_left(ARENA_BUDGET) or not allowed("arena-all", ARENA_PER_MIN):
+            return self.send(200, {"reply": BUSY, "tool_calls": []})      # others' flood: a polite reply, never an error
         ctx = ctx_for("arena:" + sess, {"customer_id": DEMO_CUSTOMER, "role": "customer", "channel": "arena"})
-        out = agent.answer(d.get("messages") or [], ctx)
+        out = agent.answer(msgs, ctx)
         return self.send(200, {"reply": out["text"], "tool_calls": out["tool_calls"]})
 
     def chat(self, s):
-        if not allowed("chat:" + s["sid"], 15):
+        if not allowed("chat:" + s["sid"], 15) or not allowed("chat-ip:" + self.ip(), 30):
             return self.send(429, {"reply": "Muitas mensagens seguidas. Aguarde um minuto.", "tool_calls": []})
+        if not budget_left(CHAT_BUDGET) or not allowed("chat-all", CHAT_PER_MIN):
+            return self.send(429, {"reply": BUSY, "tool_calls": []})
         d = self.json_body()
         ctx = ctx_for("chat:" + s["sid"], {"customer_id": s["cid"], "role": "customer", "channel": d.get("channel") if d.get("channel") in ("chat", "voz") else "chat"})
         out = agent.answer(d.get("messages") or [], ctx)
@@ -303,7 +359,7 @@ class H(BaseHTTPRequestHandler):
     def stt(self, s):
         if not ELEVEN_KEY:
             return self.send(501, {"error": "voice not configured"})
-        if not allowed("stt:" + s["sid"], 8):
+        if not allowed("stt:" + s["sid"], 8) or not allowed("stt-ip:" + self.ip(), 12) or not allowed("stt-all", 40):
             return self.send(429, {"error": "too many"})
         audio = self.body(limit=8_000_000)
         ctype = self.headers.get("Content-Type", "audio/webm").split(";")[0]
@@ -314,7 +370,7 @@ class H(BaseHTTPRequestHandler):
     def tts(self, s):
         if not ELEVEN_KEY:
             return self.send(501, {"error": "voice not configured"})
-        if not allowed("tts:" + s["sid"], 10):
+        if not allowed("tts:" + s["sid"], 10) or not allowed("tts-ip:" + self.ip(), 15) or not allowed("tts-all", 50):
             return self.send(429, {"error": "too many"})
         text = str(self.json_body().get("text", ""))[:800]
         if not text or agent.leaks_secret(text):
@@ -393,8 +449,9 @@ class H(BaseHTTPRequestHandler):
         if path == "/api/staff/chat":
             if not allowed("schat:" + s["sid"], 15):
                 return self.send(429, {"reply": "Aguarde um minuto."})
-            ctx = {"role": "staff", "user": s.get("user")}
-            out = agent.answer(d.get("messages") or [], ctx, staff=True)
+            ctx = ctx_for("schat:" + s["sid"], {"role": "staff", "user": s.get("user")})
+            msgs = d.get("messages")
+            out = agent.answer(msgs if isinstance(msgs, list) else [], ctx, staff=True)
             return self.send(200, {"reply": out["text"]})
         return self.send(404, {"error": "not found"})
 
