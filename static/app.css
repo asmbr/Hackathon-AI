@@ -707,3 +707,4 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #rstops time{color:var(--sea)}
 .shh{display:flex;align-items:center;gap:12px}.shico{flex:none;filter:drop-shadow(0 4px 10px rgba(0,237,214,.25))}
 .mapc .van{fill:none;stroke:var(--mint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.oempty p{margin:8px auto 0;max-width:440px;text-align:center}.oempty b{font-family:var(--f);font-weight:800;color:var(--ink)}
