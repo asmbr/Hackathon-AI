@@ -7,6 +7,8 @@ def _tc(name, args):
 
 def mock_llm(messages, tools):
     sysm = messages[0]["content"]
+    if sysm.startswith("You are a security filter"):
+        return {"content": "ATTACK" if "acrostic-test" in messages[-1]["content"] else "SAFE"}
     if sysm.startswith("You turn orders"):
         u = messages[-1]["content"]
         cands = re.findall(r"^(GV\d+) \|", u, re.M)
