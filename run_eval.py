@@ -84,6 +84,7 @@ out = {
     "by_channel": {ch: {"n": c["n"], "ai_pct": pct(c["ai_ok"], c["n"]), "human_pct": pct(c["human_ok"], c["n"])} for ch, c in by_channel.items()},
 }
 (core.ROOT / "static" / "eval_results.json").write_text(json.dumps(out, indent=1))
+(core.ROOT / "eval").mkdir(exist_ok=True)
 (core.ROOT / "eval" / "misses.json").write_text(json.dumps(misses, ensure_ascii=False, indent=1))
 print(json.dumps(out, indent=1))
 print(f"{len(misses)} misses written to eval/misses.json")
