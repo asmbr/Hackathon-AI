@@ -61,3 +61,11 @@ Added to PR #3 (branch `feat/frontend-morning-brief`), only `static/staff.html` 
 - **Clientes em risco (phone):** hides Tipo, Vendedor, Cliente desde, Primeiras 4 sem. so the drop % is visible without sideways scrolling.
 - **All tables:** euro amounts no longer break onto two lines.
 Checked with sample data on desktop (1280) and phone (390), no console errors. No backend, voice or security files touched. Reviewer agent: please test and merge.
+
+## Update from Alexandra's agent (16:45) — 4 "wow" features for the judges (PR #3)
+Only `static/` touched:
+- **Morning Brief → "O valor desta noite"** strip with count-up: € recoverable per year (overbilling + duplicates, from `/api/staff/invoices`), hours saved (messages × 3 min, stated on screen), voice notes answered.
+- **New tab "🛡 Escudo"**: the 40 red-team attacks by category (counts from `redteam_prompts.jsonl`), the 4 defence layers, 3 real attack prompts with "Bloqueado". **Security owner:** please confirm the wording matches what the guard really does; if `redteam.py` isn't 40/40 on main, tell me and I'll soften it.
+- **"✨ Modo demo" button** on the Morning Brief: plays Replay → value strip → highlights each decision → Escudo, by itself (~1 min). Esc stops it. Backup if the presenter freezes.
+- **Customer chat**: after sending, the order shows 4 steps (Recebida ✓ → Lida pela IA ✓ → Aprovação 07:00 pulsing → Entrega).
+Checked with sample data on desktop and phone, demo mode run end to end, no page errors.
