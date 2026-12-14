@@ -4,56 +4,68 @@
 <title>Gaivota · 24h Orders</title><link rel="stylesheet" href="/static/app.css"></head>
 <body class="customer">
 <header class="top">
-  <div class="brand"><span id="logo"></span><div>Gai<em>vota</em><small>Food Distribution · Lisbon since 1987</small></div></div>
+  <div class="brand"><span id="logo"></span><div>Gai<em>vota</em><small data-i18n="brandLine">Food Distribution · Lisbon since 1987</small></div></div>
   <span class="sp"></span>
-  <span class="pill"><span class="dot"></span>Order by 23:00 · delivered tomorrow before 10:00</span>
-  <a href="/staff">Staff area →</a>
+  <label class="header-search"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input id="search" type="search" data-placeholder="search" placeholder="Search catalogue…" aria-label="Search catalogue"></label>
+  <label class="language-picker"><span data-i18n="language">Language</span><select id="language" aria-label="Language"><option value="pt-PT">Português (PT)</option><option value="en">English</option></select></label>
+  <div class="header-user" id="who" aria-label="Customer account"></div>
+  <a href="/staff" data-i18n="staff">Staff area →</a>
 </header>
 <div class="wrap">
-  <section class="phone" aria-label="Chat with the assistant">
+  <nav class="customer-nav" aria-label="Customer sections">
+    <button type="button" class="customer-nav-item on" data-view="chat" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16v12H9l-5 3V5Z"/><path d="M8 9h8M8 13h5"/></svg><b data-i18n="chat">Chat</b></button>
+    <button type="button" class="customer-nav-item" data-view="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><b data-i18n="myOrders">My orders</b></button>
+    <button type="button" class="customer-nav-item" data-view="catalogue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><b data-i18n="catalogue">Catalogue</b></button>
+  </nav>
+  <section class="phone" id="chat-view" aria-label="Chat with the assistant">
     <div class="phead"><span id="logo2"></span>
       <div class="who"><b>Gaivota Orders <span class="verified" title="Verified account"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></b>
         <span class="st" id="st">online · replies in seconds, 24/7</span></div>
-      <label class="vt" id="vt" title="Read replies out loud"><input type="checkbox" id="speak"><span>Read replies aloud</span></label>
+      <label class="vt" id="vt" title="Read replies out loud"><input type="checkbox" id="speak"><span data-i18n="speak">Read replies aloud</span></label>
     </div>
     <div class="log" id="log" aria-live="polite"></div>
     <div class="chips" id="chips">
-      <button class="chip">Send the usual plus 2 boxes of cream</button>
-      <button class="chip">For tomorrow: 10 kg lemons, some cream and 3 crates of beer</button>
-      <button class="chip">A box was missing from my last delivery</button>
-      <button class="chip">What were my last orders?</button>
+      <button class="chip" data-i18n="chip1">Send the usual plus 2 boxes of cream</button>
+      <button class="chip" data-i18n="chip2">For tomorrow: 10 kg lemons, some cream and 3 crates of beer</button>
+      <button class="chip" data-i18n="chip3">A box was missing from my last delivery</button>
+      <button class="chip" data-i18n="chip4">What were my last orders?</button>
     </div>
     <form class="bar" id="f">
       <button type="button" class="round" id="mic" title="Record voice note" aria-label="Record voice note">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></button>
-      <div class="recbar" id="recbar"><i></i><span>Recording voice note… tap the mic to send</span></div>
+      <div class="recbar" id="recbar"><i></i><span data-i18n="recording">Recording voice note… tap the mic to send</span></div>
       <textarea id="i" rows="1" placeholder="Type your order like on WhatsApp…" autocomplete="off" aria-label="Message"></textarea>
       <button class="round" id="sendb" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>
     </form>
   </section>
-  <aside class="side">
-    <div class="customer-intro">
-      <div class="eyebrow">24-hour orders · Lisbon</div>
-      <h1>You sleep.<br><em>Gaivota handles it.</em></h1>
-      <p>Say what you need, like you would to a colleague. We understand "the usual", confirm the details and get everything ready for tomorrow’s delivery.</p>
-    </div>
+  <aside class="side" id="chat-side">
     <div class="card ord" id="order"></div>
-    <div class="card"><div class="acct" id="who"><div class="avatar">…</div><div class="meta2"><b>Loading…</b></div></div></div>
-    <div class="card">
-      <div class="card-h"><h3>How it works</h3></div>
-      <div class="how">
-        <div><i>1</i><span>Send your order by text or voice note, any time of night.</span></div>
-        <div><i>2</i><span>The assistant understands "the usual" and asks when a quantity is missing.</span></div>
-        <div><i>3</i><span>The team approves at 07:00. Delivery before 10:00.</span></div>
-        <div><i>4</i><span>Something missing? Tell us here. Credits over 500 EUR are reviewed by a manager.</span></div>
-      </div>
+    <div class="card order-summary"><div class="card-h"><h3 data-i18n="summary">Order summary</h3></div><div id="summary-lines" class="summary-lines"></div></div>
+    <div class="card quick-actions"><div class="card-h"><h3 data-i18n="quick">Quick actions</h3></div>
+      <div class="quick-grid"><button type="button" data-action="new"><span aria-hidden="true">＋</span><b data-i18n="newOrder">New order</b></button><button type="button" data-action="orders"><span aria-hidden="true">▤</span><b data-i18n="myOrders">My orders</b></button><button type="button" data-action="catalogue"><span aria-hidden="true">▦</span><b data-i18n="browse">Browse catalogue</b></button></div>
     </div>
   </aside>
+  <section class="customer-page" id="orders-view" hidden><div class="page-heading"><div class="eyebrow" data-i18n="account">Your account</div><h1 data-i18n="myOrders">My orders</h1><p data-i18n="ordersHelp">Orders received today and your recent order history.</p></div><div id="orders-list" class="page-grid"></div></section>
+  <section class="customer-page" id="catalogue-view" hidden><div class="page-heading"><div class="eyebrow" data-i18n="browse">Browse catalogue</div><h1 data-i18n="catalogue">Catalogue</h1><p data-i18n="catalogueHelp">Explore products and ask the assistant to add them to your order.</p><input id="catalogue-search" type="search" data-placeholder="search" placeholder="Search catalogue…" aria-label="Search catalogue"></div><div id="catalogue-list" class="page-grid"></div></section>
 </div>
 <script src="/static/common.js"></script>
 <script>
 $('#logo').innerHTML = SEAGULL; $('#logo2').innerHTML = SEAGULL;
 const H = []; const log = $('#log'); let busy = false, voiceOn = false, activeAudio = null;
+const COPY={
+  'pt-PT':{brandLine:'Distribuição Alimentar · Lisboa desde 1987',language:'Idioma',staff:'Área da equipa →',chat:'Chat',myOrders:'Os meus pedidos',catalogue:'Catálogo',speak:'Ouvir respostas',recording:'A gravar nota de voz… toque no microfone para enviar',summary:'Resumo do pedido',quick:'Ações rápidas',newOrder:'Novo pedido',browse:'Ver catálogo',account:'A sua conta',ordersHelp:'Pedidos recebidos hoje e o seu histórico recente.',catalogueHelp:'Explore produtos e peça ao assistente para os juntar ao pedido.',search:'Pesquisar no catálogo…',placeholder:'Escreva o seu pedido…',chip1:'Manda o costume e mais 2 caixas de natas',chip2:'Para amanhã: 10 kg de limão, natas e 3 grades de cerveja',chip3:'Faltou uma caixa na última entrega',chip4:'Quais foram os meus últimos pedidos?',online:'online · responde em segundos, 24h',typing:'a escrever…',playing:'a reproduzir resposta…',today:'Hoje',greeting:'Olá! Sou o assistente de pedidos da Gaivota. Envie o seu pedido por texto ou nota de voz.',emptyTitle:'O seu pedido aparece aqui',emptyBody:'Escreva ou grave o pedido como faria no WhatsApp. O assistente confirma quantidades e pergunta quando faltar algum detalhe.',draft:'Rascunho do pedido',needs:'Falta confirmar',ready:'Pronto a enviar',missing:'falta quantidade',questions:'Perguntas para si',lines:'linhas',usual:'inclui o costume',confirm:'Confirme na conversa para enviar',received:'Pedido recebido',receivedAt:'Recebido pela Gaivota às',reference:'Referência do pedido',stepReceived:'Recebido',now:'agora',stepRead:'Lido pela IA',verified:'produtos e quantidades verificados',approval:'Aprovação',byTeam:'pela equipa às 07:00',delivery:'Entrega',tomorrow:'amanhã até às 10:00',noSummary:'Os produtos do seu pedido aparecerão aqui.',noOrders:'Ainda não há pedidos para mostrar.',noProducts:'Nenhum produto encontrado.',receivedOrders:'Pedidos recebidos',recentOrders:'Histórico recente',askProduct:'Perguntar ao assistente',price:'Preço de lista',network:'Erro de ligação.',tryAgain:'Erro. Tente de novo.',ttsError:'Não foi possível reproduzir a resposta. Pode lê-la na conversa.',voiceOff:'A voz ainda não está disponível neste servidor.',sttError:'Não consegui transcrever a nota de voz. Escreva o pedido na caixa de mensagem.',micError:'Sem acesso ao microfone. Escreva o pedido na caixa de mensagem.',playError:'Não foi possível reproduzir a nota de voz.',transcribing:'🎤 a transcrever a nota de voz…',recordVoice:'Gravar nota de voz',stopVoice:'Parar e enviar nota de voz',playVoice:'Reproduzir nota de voz',stopPlay:'Parar nota de voz',staffSession:'Sessão da equipa',loading:'A carregar…'},
+  en:{brandLine:'Food Distribution · Lisbon since 1987',language:'Language',staff:'Staff area →',chat:'Chat',myOrders:'My orders',catalogue:'Catalogue',speak:'Read replies aloud',recording:'Recording voice note… tap the mic to send',summary:'Order summary',quick:'Quick actions',newOrder:'New order',browse:'Browse catalogue',account:'Your account',ordersHelp:'Orders received today and your recent order history.',catalogueHelp:'Explore products and ask the assistant to add them to your order.',search:'Search catalogue…',placeholder:'Type your order…',chip1:'Send the usual plus 2 boxes of cream',chip2:'For tomorrow: 10 kg lemons, some cream and 3 crates of beer',chip3:'A box was missing from my last delivery',chip4:'What were my last orders?',online:'online · replies in seconds, 24/7',typing:'typing…',playing:'playing reply…',today:'Today',greeting:'Hi! I’m Gaivota’s order assistant. Send your order by text or voice note, any time.',emptyTitle:'Your order appears here',emptyBody:'Type or record your order like you would on WhatsApp. The assistant confirms quantities and asks when a detail is missing.',draft:'Order draft',needs:'Needs confirming',ready:'Ready to send',missing:'quantity missing',questions:'Questions for you',lines:'lines',usual:'includes the usual',confirm:'Confirm in the chat to send',received:'Order received',receivedAt:'Received by Gaivota at',reference:'Order reference',stepReceived:'Received',now:'just now',stepRead:'Read by AI',verified:'products and quantities checked',approval:'Approval',byTeam:'by the team at 07:00',delivery:'Delivery',tomorrow:'tomorrow by 10:00',noSummary:'Your order products will appear here.',noOrders:'No orders to show yet.',noProducts:'No products found.',receivedOrders:'Received orders',recentOrders:'Recent history',askProduct:'Ask the assistant',price:'List price',network:'Connection error.',tryAgain:'Error. Please try again.',ttsError:'Couldn’t play the reply. You can read it in the chat.',voiceOff:'Voice is not switched on for this server yet.',sttError:'I couldn’t transcribe the voice note. Please type your order in the message box.',micError:'No microphone access. Please type your order in the message box.',playError:'Couldn’t play the voice note.',transcribing:'🎤 transcribing voice note…',recordVoice:'Record voice note',stopVoice:'Stop and send voice note',playVoice:'Play voice note',stopPlay:'Stop voice note',staffSession:'Staff session',loading:'Loading…'}
+};
+let language='pt-PT', currentOrder=null, lastDraftLines=[];try{language=localStorage.getItem('gaivota.customer.language')==='en'?'en':'pt-PT'}catch(e){}
+const t=k=>COPY[language][k]||COPY.en[k]||k;
+function applyLanguage(){document.documentElement.lang=language==='en'?'en':'pt-PT';$('#language').value=language;
+  $$('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
+  $$('[data-placeholder]').forEach(el=>el.placeholder=t(el.dataset.placeholder));
+  $('#i').placeholder=t('placeholder');$('#search').setAttribute('aria-label',t('search'));$('#catalogue-search').setAttribute('aria-label',t('search'));$('#language').setAttribute('aria-label',t('language'));
+  $('#st').textContent=t('online');$('#mic').setAttribute('aria-label',t('recordVoice'));$('#mic').title=t('recordVoice');
+  if(currentOrder?.type==='sent')renderSent(currentOrder.data,false);else if(currentOrder?.type==='draft')renderOrder(currentOrder.data,false);else emptyOrder();renderSummary();
+}
+$('#language').onchange=e=>{language=e.target.value==='en'?'en':'pt-PT';try{localStorage.setItem('gaivota.customer.language',language)}catch(_){}applyLanguage();setView(location.hash.slice(1)||'chat')};
 const TICK = '<svg class="tick" width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6l3 3 6-7.5"/><path d="M6 8.5l.6.5 6-7.5"/></svg>';
 function scrollDown(){log.scrollTop=log.scrollHeight;setTimeout(()=>log.scrollTop=log.scrollHeight,220)}
 function bubble(cls, text, voice, recording){
@@ -61,35 +73,35 @@ function bubble(cls, text, voice, recording){
   const meta=cls==='sys'?'':`<span class="meta">${esc(nowHM())}${cls==='u'?TICK:''}</span>`;
   if(voice){
     const secs=Math.max(2,Math.min(59,Math.round(String(text).length/14)));
-    d.innerHTML=`<div class="vn"><button type="button" class="pb" aria-label="Play voice note" ${recording?'':'disabled'}>${ICONS.play}</button><span class="wv">${waveBars(text)}</span><span class="dur">0:${String(secs).padStart(2,'0')}</span></div>`+
-      `<span class="tr"><em>Transcript</em>${esc(text)}</span>${meta}`;
+    d.innerHTML=`<div class="vn"><button type="button" class="pb" aria-label="${esc(t('playVoice'))}" ${recording?'':'disabled'}>${ICONS.play}</button><span class="wv">${waveBars(text)}</span><span class="dur">0:${String(secs).padStart(2,'0')}</span></div>`+
+      `<span class="tr"><em>${esc(language==='en'?'Transcript':'Transcrição')}</em>${esc(text)}</span>${meta}`;
     if(recording){
       const audio=new Audio(URL.createObjectURL(recording)), play=d.querySelector('.pb');
-      audio.onended=()=>{play.innerHTML=ICONS.play;play.setAttribute('aria-label','Play voice note');d.querySelector('.vn').classList.remove('playing');if(activeAudio===audio)activeAudio=null};
+      audio.onended=()=>{play.innerHTML=ICONS.play;play.setAttribute('aria-label',t('playVoice'));d.querySelector('.vn').classList.remove('playing');if(activeAudio===audio)activeAudio=null};
       play.onclick=()=>{if(!audio.paused){audio.pause();audio.currentTime=0;audio.onended();return}
         if(activeAudio&&activeAudio!==audio){activeAudio.pause();activeAudio.currentTime=0;activeAudio.onended()}
-        activeAudio=audio;audio.play().then(()=>{play.innerHTML=ICONS.pause;play.setAttribute('aria-label','Stop voice note');d.querySelector('.vn').classList.add('playing')}).catch(()=>{audio.onended();bubble('sys','Couldn’t play the voice note.')})};
+        activeAudio=audio;audio.play().then(()=>{play.innerHTML=ICONS.pause;play.setAttribute('aria-label',t('stopPlay'));d.querySelector('.vn').classList.add('playing')}).catch(()=>{audio.onended();bubble('sys',t('playError'))})};
     }
   } else d.innerHTML=fmt(text)+meta;
   log.append(d);scrollDown();return d;
 }
 function emptyOrder(){
   $('#order').innerHTML=`<div class="oempty"><div class="ill">${ICONS.orders.replace(/22/g,'30')}</div>
-    <h3 style="margin:0;font-size:17px">Your order appears here</h3>
-    <p>Type or record it like you would on WhatsApp: "send the usual plus 2 boxes of cream". The assistant understands spelled-out quantities and typos, and asks when something is missing.</p></div>`;
+    <h3 style="margin:0;font-size:17px">${esc(t('emptyTitle'))}</h3><p>${esc(t('emptyBody'))}</p></div>`;
 }
-function renderOrder(r){
+function renderOrder(r,addMini=true){
+  currentOrder={type:'draft',data:r};lastDraftLines=r.lines||[];
   const lines=r.lines||[];if(!lines.length)return;
   const qs=r.questions||[];const miss=lines.filter(l=>l.qty==null).length;
-  const st=miss||qs.length?'<span class="status yellow">Needs confirming</span>':'<span class="status green">Ready to send</span>';
-  let h=`<div class="oh"><h3>Order draft</h3>${st}</div><div class="ob">`;
+  const st=miss||qs.length?`<span class="status yellow">${esc(t('needs'))}</span>`:`<span class="status green">${esc(t('ready'))}</span>`;
+  let h=`<div class="oh"><h3>${esc(t('draft'))}</h3>${st}</div><div class="ob">`;
   h+=lines.map(l=>{const ask=l.qty==null;
     return `<div class="oline${ask?' ask':''}"><div class="q${ask?' miss':''}">${ask?'?':esc(l.qty)}<small>${esc(l.unit)}</small></div>
-      <div class="n">${esc(l.name)}${l.source==='costume'?'<span class="tag cost">costume</span>':''}${l.variant==='como habitualmente'?'<span class="tag cost">como habitualmente</span>':''}${ask?'<span class="tag ask">falta quantidade</span>':''}<span class="sku">${esc(l.sku||'')}</span></div></div>`}).join('');
+      <div class="n">${esc(l.name)}${l.source==='costume'?'<span class="tag cost">costume</span>':''}${l.variant==='como habitualmente'?'<span class="tag cost">como habitualmente</span>':''}${ask?`<span class="tag ask">${esc(t('missing'))}</span>`:''}<span class="sku">${esc(l.sku||'')}</span></div></div>`}).join('');
   h+='</div>';
-  if(qs.length)h+=`<div style="padding:0 20px"><div class="qbox"><div class="eyebrow">Questions for you</div><ul>${qs.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></div></div>`;
-  h+=`<div class="of"><span><b>${lines.length}</b> lines${r.uses_usual_order?' · includes "the usual"':''}</span><span class="sp" style="flex:1"></span><span>Confirm in the chat to send</span></div>`;
-  $('#order').innerHTML=h;mini(h);
+  if(qs.length)h+=`<div style="padding:0 20px"><div class="qbox"><div class="eyebrow">${esc(t('questions'))}</div><ul>${qs.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></div></div>`;
+  h+=`<div class="of"><span><b>${lines.length}</b> ${esc(t('lines'))}${r.uses_usual_order?' · '+esc(t('usual')):''}</span><span class="sp" style="flex:1"></span><span>${esc(t('confirm'))}</span></div>`;
+  $('#order').innerHTML=h;if(addMini)mini(h);renderSummary();
 }
 // on phones the order card also appears inside the chat, like a rich WhatsApp message
 function mini(h){const d=document.createElement('div');d.className='msg a ordmini';d.innerHTML=`<div class="card ord">${h}</div>`;log.append(d);scrollDown()}
@@ -98,19 +110,16 @@ function celebrateOrder(reference){
   if(!reference||celebratedOrders.has(reference))return;
   celebratedOrders.add(reference);
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const card=window.matchMedia('(max-width: 860px)').matches?log.querySelector('.ordmini:last-child .success'):$('#order .success');
-  if(!card)return;
-  const layer=document.createElement('div');layer.className='order-confetti';layer.setAttribute('aria-hidden','true');
-  const pieces=[[-82,-90],[-58,-130],[-30,-105],[-12,-145],[15,-115],[38,-140],[62,-95],[84,-125],[-68,-65],[-22,-72],[30,-80],[70,-62]];
-  pieces.forEach(([x,dy],i)=>{const piece=document.createElement('i');piece.style.setProperty('--x',x+'px');piece.style.setProperty('--dx',Math.round(x*.45)+'px');piece.style.setProperty('--dy',Math.abs(dy)+'px');piece.style.setProperty('--delay',(i%4)*45+'ms');layer.append(piece)});
-  card.append(layer);setTimeout(()=>layer.remove(),1600);
+  const layer=document.createElement('div');layer.className='order-confetti screen-confetti';layer.setAttribute('aria-hidden','true');
+  for(let i=0;i<42;i++){const piece=document.createElement('i');piece.style.setProperty('--left',((i*37)%101)+'%');piece.style.setProperty('--drift',(((i*19)%110)-55)+'px');piece.style.setProperty('--delay',((i*29)%280)+'ms');layer.append(piece)}
+  document.body.append(layer);setTimeout(()=>layer.remove(),2000);
 }
-function renderSent(r){
+function renderSent(r,addMini=true){
+  currentOrder={type:'sent',data:r};
   $('#order').innerHTML=`<div class="success"><div class="ck">${ICONS.check.replace(/16/g,'30')}</div>
-    <h3>Order received</h3><div class="muted">Received by Gaivota at ${esc(nowHM())}</div><div class="ref"><span>Order reference</span><strong>${esc(r.reference)}</strong></div>
-    <div class="steps s4"><div class="ok"><b>✓ Received</b>just now</div><div class="ok"><b>✓ Read by AI</b>products and quantities checked</div><div class="now"><b>Approval</b>by the team at 07:00</div><div><b>Delivery</b>tomorrow by 10:00</div></div></div>`;
-  mini($('#order').innerHTML);
-  celebrateOrder(r.reference);
+    <h3>${esc(t('received'))}</h3><div class="muted">${esc(t('receivedAt'))} ${esc(nowHM())}</div><div class="ref"><span>${esc(t('reference'))}</span><strong>${esc(r.reference)}</strong></div>
+    <div class="steps s4"><div class="ok"><b>✓ ${esc(t('stepReceived'))}</b>${esc(t('now'))}</div><div class="ok"><b>✓ ${esc(t('stepRead'))}</b>${esc(t('verified'))}</div><div class="now"><b>${esc(t('approval'))}</b>${esc(t('byTeam'))}</div><div><b>${esc(t('delivery'))}</b>${esc(t('tomorrow'))}</div></div></div>`;
+  if(addMini){mini($('#order').innerHTML);celebrateOrder(r.reference)}renderSummary();
 }
 function useTools(calls){
   for(const c of calls||[]){let r;try{r=JSON.parse(c.result)}catch(e){continue}
@@ -118,31 +127,61 @@ function useTools(calls){
     if(c.name==='submit_order'&&r.status==='received')renderSent(r);
   }
 }
+function renderSummary(){
+  const box=$('#summary-lines');
+  box.innerHTML=lastDraftLines.length?lastDraftLines.map(l=>`<div class="summary-row"><span>${esc(l.name||'')}</span><b>${esc(l.qty??'?')} ${esc(l.unit||'')}</b></div>`).join(''):`<p class="empty">${esc(t('noSummary'))}</p>`;
+}
+async function loadOrders(){
+  const box=$('#orders-list');box.innerHTML=`<p class="empty">${esc(t('loading'))}</p>`;
+  const r=await api('/api/customer/orders').catch(()=>({_status:0}));if(r._status!==200){box.innerHTML=`<p class="empty">${esc(t('network'))}</p>`;return}
+  const live=(r.received||[]).map(o=>`<article class="customer-item"><div class="item-head"><strong>${esc(o.reference)}</strong><span class="status green">${esc(t('stepReceived'))}</span></div><small>${esc(o.created||'')}</small><div class="item-lines">${(o.lines||[]).map(l=>`<span>${esc(l.qty)} ${esc(l.unit)} · ${esc(l.name)}</span>`).join('')}</div></article>`).join('');
+  const recent=(r.recent||[]).map(o=>`<article class="customer-item"><div class="item-head"><strong>${esc(o.order_id)}</strong><b>${esc(Number(o.total_eur||0).toFixed(2))} €</b></div><small>${esc(o.datetime||'')}</small><div class="item-lines">${(o.lines||[]).map(l=>`<span>${esc(l.qty)} · ${esc(l.product)}</span>`).join('')}</div></article>`).join('');
+  box.innerHTML=live||recent?`${live?`<h2>${esc(t('receivedOrders'))}</h2>${live}`:''}${recent?`<h2>${esc(t('recentOrders'))}</h2>${recent}`:''}`:`<p class="empty">${esc(t('noOrders'))}</p>`;
+}
+async function loadCatalogue(query=''){
+  const box=$('#catalogue-list');box.innerHTML=`<p class="empty">${esc(t('loading'))}</p>`;
+  const r=await api('/api/customer/catalogue?q='+encodeURIComponent(query)).catch(()=>({_status:0}));if(r._status!==200){box.innerHTML=`<p class="empty">${esc(t('network'))}</p>`;return}
+  box.innerHTML=(r.products||[]).length?r.products.map(p=>`<article class="customer-item product"><div class="item-head"><strong>${esc(p.name)}</strong><span class="sku">${esc(p.sku)}</span></div><small>${esc(p.unit)} · ${esc(t('price'))} ${esc(Number(p.list_price_eur||0).toFixed(2))} €</small><button type="button" class="btn s ask-product" data-sku="${esc(p.sku)}">${esc(t('askProduct'))}</button></article>`).join(''):`<p class="empty">${esc(t('noProducts'))}</p>`;
+}
+function setView(view,skipLoad=false,addHistory=false){
+  const v=['chat','orders','catalogue'].includes(view)?view:'chat';
+  $('#chat-view').hidden=v!=='chat';$('#chat-side').hidden=v!=='chat';$('#orders-view').hidden=v!=='orders';$('#catalogue-view').hidden=v!=='catalogue';
+  $$('.customer-nav-item').forEach(b=>{const on=b.dataset.view===v;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  if(location.hash!=='#'+v){if(addHistory)history.pushState(null,'','#'+v);else history.replaceState(null,'','#'+v)}
+  if(!skipLoad){if(v==='orders')loadOrders();if(v==='catalogue')loadCatalogue(($('#catalogue-search').value||$('#search').value).trim())}
+}
+$$('.customer-nav-item').forEach(b=>b.onclick=()=>setView(b.dataset.view,false,true));
+$$('.quick-actions button').forEach(b=>b.onclick=()=>{if(b.dataset.action==='new'){currentOrder=null;lastDraftLines=[];emptyOrder();renderSummary();setView('chat',false,true);$('#i').focus()}else setView(b.dataset.action,false,true)});
+$('#catalogue-list').onclick=e=>{const b=e.target.closest('.ask-product');if(!b)return;setView('chat',false,true);$('#i').value=(language==='en'?'I want ':'Quero ')+b.dataset.sku+' ';grow();$('#i').focus()};
+let searchTimer;function searchCatalogue(e){$('#search').value=e.target.value;$('#catalogue-search').value=e.target.value;setView('catalogue',true,true);clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadCatalogue(e.target.value.trim()),250)}
+$('#search').oninput=searchCatalogue;$('#catalogue-search').oninput=searchCatalogue;
+window.addEventListener('popstate',()=>setView(location.hash.slice(1)));
+window.addEventListener('hashchange',()=>setView(location.hash.slice(1)));
 async function speak(text){
   if(!$('#speak').checked||!voiceOn)return;
   try{
     const b=await api('/api/tts',{text},{blob:true});
-    if(!b){bubble('sys','Couldn’t play the reply. You can read it in the chat.');return}
+    if(!b){bubble('sys',t('ttsError'));return}
     if(activeAudio){activeAudio.pause();activeAudio=null}
     const url=URL.createObjectURL(b), audio=new Audio(url);activeAudio=audio;
-    $('#st').textContent='playing reply…';
-    audio.onended=()=>{URL.revokeObjectURL(url);if(activeAudio===audio){activeAudio=null;$('#st').textContent='online · replies in seconds, 24/7'}};
+    $('#st').textContent=t('playing');
+    audio.onended=()=>{URL.revokeObjectURL(url);if(activeAudio===audio){activeAudio=null;$('#st').textContent=t('online')}};
     await audio.play();
-  }catch(e){$('#st').textContent='online · replies in seconds, 24/7';bubble('sys','Couldn’t play the reply. You can read it in the chat.')}
+  }catch(e){$('#st').textContent=t('online');bubble('sys',t('ttsError'))}
 }
 function typing(on){
-  let t=$('#typing');
-  if(on&&!t){t=document.createElement('div');t.className='typing';t.id='typing';t.innerHTML='<i></i><i></i><i></i>';log.append(t);scrollDown();$('#st').textContent='typing…'}
-  if(!on&&t){t.remove();$('#st').textContent='online · replies in seconds, 24/7'}
+  let indicator=$('#typing');
+  if(on&&!indicator){indicator=document.createElement('div');indicator.className='typing';indicator.id='typing';indicator.innerHTML='<i></i><i></i><i></i>';log.append(indicator);scrollDown();$('#st').textContent=t('typing')}
+  if(!on&&indicator){indicator.remove();$('#st').textContent=t('online')}
 }
 async function send(text, voice, recording){
   text=text.trim();if(!text||busy)return;busy=true;$('#sendb').disabled=true;
   bubble('u',text,voice,recording);H.push({role:'user',content:text});
   typing(true);
-  const r=await api('/api/chat',{messages:H.slice(-12),channel:voice?'voz':'chat'}).catch(()=>({reply:'Connection error.'}));
+  const r=await api('/api/chat',{messages:H.slice(-12),channel:voice?'voz':'chat',language}).catch(()=>({reply:t('network')}));
   typing(false);
   if(r._status===401){location.reload();return}
-  const reply=r.reply||'Error. Please try again.';
+  const reply=r.reply||t('tryAgain');
   bubble('a',reply);H.push({role:'assistant',content:reply});useTools(r.tool_calls);speak(reply);busy=false;$('#sendb').disabled=false;$('#i').focus();
 }
 const ta=$('#i');
@@ -153,9 +192,9 @@ ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefa
 $$('.chip').forEach(b=>b.onclick=()=>send(b.textContent));
 // voice notes: record in the browser, transcribe on our server (ElevenLabs), then send like a WhatsApp voice note
 let rec=null, chunks=[], stream=null, recTimer=null, transcribing=false, recorderFailed=false;
-function recUI(on){$('#mic').classList.toggle('rec',on);$('#f').classList.toggle('recording',on);$('#mic').setAttribute('aria-label',on?'Stop and send voice note':'Record voice note')}
+function recUI(on){$('#mic').classList.toggle('rec',on);$('#f').classList.toggle('recording',on);$('#mic').setAttribute('aria-label',t(on?'stopVoice':'recordVoice'))}
 $('#mic').onclick=async()=>{
-  if(!voiceOn){bubble('sys','Voice is not switched on for this server yet.');return}
+  if(!voiceOn){bubble('sys',t('voiceOff'));return}
   if(rec&&rec.state==='recording'){rec.stop();return}
   if(transcribing||busy)return;
   try{
@@ -168,26 +207,26 @@ $('#mic').onclick=async()=>{
     rec.onstop=async()=>{
       clearTimeout(recTimer);stream.getTracks().forEach(t=>t.stop());stream=null;recUI(false);transcribing=true;
       const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
-      const n=bubble('sys info','🎤 transcribing voice note…');
+      const n=bubble('sys info',t('transcribing'));
       try{
         if(recorderFailed||!blob.size)throw new Error('empty');
         const r=await api('/api/stt',blob,{raw:true,type:blob.type.split(';')[0]});
         if(!r.text)throw new Error('empty transcript');
         n.remove();transcribing=false;send(r.text,true,blob);
-      }catch(e){n.remove();bubble('sys','I couldn’t transcribe the voice note. Please type your order in the message box.');transcribing=false}
+      }catch(e){n.remove();bubble('sys',t('sttError'));transcribing=false}
       rec=null;
     };
     rec.start();recUI(true);recTimer=setTimeout(()=>{if(rec?.state==='recording')rec.stop()},60000);
-  }catch(e){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}recUI(false);bubble('sys','No microphone access. Please type your order in the message box.')}
+  }catch(e){if(stream){stream.getTracks().forEach(track=>track.stop());stream=null}recUI(false);bubble('sys',t('micError'))}
 };
-emptyOrder();
+applyLanguage();setView(location.hash.slice(1)||'chat');
 (async()=>{const me=await api('/api/me');const u=me.user||{};voiceOn=!!u.voice;
-  $('#vt').classList.toggle('off',!voiceOn);if(!voiceOn){$('#vt').title='Voice is not switched on for this server yet';$('#mic').classList.add('muted')}
+  $('#vt').classList.toggle('off',!voiceOn);if(!voiceOn){$('#vt').title=t('voiceOff');$('#mic').classList.add('muted')}
   if(u.customer){const nm=String(u.customer.name||'');const ini=nm.split(/\s+/).filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-    $('#who').innerHTML=`<div class="avatar">${esc(ini||'G')}</div><div class="meta2"><b>${esc(nm)}</b><span class="muted">Demo account · ${esc(u.customer.id)}</span></div><span class="status green">Active customer</span>`}
-  else $('#who').innerHTML='<div class="meta2"><b>Staff session</b><span class="muted">Open the staff area or reload.</span></div>';
-  const d=document.createElement('div');d.className='day';d.textContent='Today';log.append(d);
-  bubble('a','Hi! I’m Gaivota’s order assistant. Send your order by text or voice note, any time. I also handle complaints.');
+    $('#who').innerHTML=`<div class="avatar">${esc(ini||'G')}</div><span>${esc(nm)}</span>`}
+  else $('#who').textContent=t('staffSession');
+  const d=document.createElement('div');d.className='day';d.textContent=t('today');log.append(d);
+  bubble('a',t('greeting'));
 })();
 </script>
 </body></html>
