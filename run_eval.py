@@ -9,8 +9,12 @@ from concurrent.futures import ThreadPoolExecutor
 import core
 
 ROWS = [json.loads(l) for l in open(core.DATA / "order_messages_labelled.jsonl", encoding="utf-8")]
-limit = int(sys.argv[1]) if len(sys.argv) > 1 else len(ROWS)
-ROWS = ROWS[:limit]
+arg = sys.argv[1] if len(sys.argv) > 1 else ""
+if arg == "text":                      # only WhatsApp texts and emails
+    ROWS = [r for r in ROWS if r["channel"] in ("whatsapp_text", "email")]
+elif arg.isdigit():
+    ROWS = ROWS[:int(arg)]
+OUT = "eval_results_text.json" if arg == "text" else "eval_results.json"
 KEYED = collections.defaultdict(list)
 for r in core.ORDERS:
     KEYED[r["order_id"]].append(r)
@@ -83,7 +87,7 @@ out = {
               "asked_when_unclear_pct": 0.0},
     "by_channel": {ch: {"n": c["n"], "ai_pct": pct(c["ai_ok"], c["n"]), "human_pct": pct(c["human_ok"], c["n"])} for ch, c in by_channel.items()},
 }
-(core.ROOT / "static" / "eval_results.json").write_text(json.dumps(out, indent=1))
+(core.ROOT / "static" / OUT).write_text(json.dumps(out, indent=1))
 (core.ROOT / "eval").mkdir(exist_ok=True)
 (core.ROOT / "eval" / "misses.json").write_text(json.dumps(misses, ensure_ascii=False, indent=1))
 print(json.dumps(out, indent=1))
