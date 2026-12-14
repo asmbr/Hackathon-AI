@@ -75,7 +75,7 @@ function bubble(cls, text, voice, recording){
 }
 function emptyOrder(){
   $('#order').innerHTML=`<div class="oempty"><div class="ill">${ICONS.orders.replace(/22/g,'30')}</div>
-    <h3 style="margin:0;font-size:17px">A sua encomenda aparece aqui</h3>
+    <h3 style="margin:0;font-size:17px">Your order appears here</h3>
     <p>Type or record it like you would on WhatsApp: "send the usual plus 2 boxes of cream". The assistant understands spelled-out quantities and typos, and asks when something is missing.</p></div>`;
 }
 function renderOrder(r){
@@ -93,11 +93,24 @@ function renderOrder(r){
 }
 // on phones the order card also appears inside the chat, like a rich WhatsApp message
 function mini(h){const d=document.createElement('div');d.className='msg a ordmini';d.innerHTML=`<div class="card ord">${h}</div>`;log.append(d);scrollDown()}
+const celebratedOrders=new Set();
+function celebrateOrder(reference){
+  if(!reference||celebratedOrders.has(reference))return;
+  celebratedOrders.add(reference);
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const card=window.matchMedia('(max-width: 860px)').matches?log.querySelector('.ordmini:last-child .success'):$('#order .success');
+  if(!card)return;
+  const layer=document.createElement('div');layer.className='order-confetti';layer.setAttribute('aria-hidden','true');
+  const pieces=[[-82,-90],[-58,-130],[-30,-105],[-12,-145],[15,-115],[38,-140],[62,-95],[84,-125],[-68,-65],[-22,-72],[30,-80],[70,-62]];
+  pieces.forEach(([x,dy],i)=>{const piece=document.createElement('i');piece.style.setProperty('--x',x+'px');piece.style.setProperty('--dx',Math.round(x*.45)+'px');piece.style.setProperty('--dy',Math.abs(dy)+'px');piece.style.setProperty('--delay',(i%4)*45+'ms');layer.append(piece)});
+  card.append(layer);setTimeout(()=>layer.remove(),1600);
+}
 function renderSent(r){
   $('#order').innerHTML=`<div class="success"><div class="ck">${ICONS.check.replace(/16/g,'30')}</div>
-    <h3>Order sent</h3><div class="muted">Received by Gaivota at ${esc(nowHM())}</div><span class="ref">ref ${esc(r.reference)}</span>
+    <h3>Order received</h3><div class="muted">Received by Gaivota at ${esc(nowHM())}</div><div class="ref"><span>Order reference</span><strong>${esc(r.reference)}</strong></div>
     <div class="steps s4"><div class="ok"><b>✓ Received</b>just now</div><div class="ok"><b>✓ Read by AI</b>products and quantities checked</div><div class="now"><b>Approval</b>by the team at 07:00</div><div><b>Delivery</b>tomorrow by 10:00</div></div></div>`;
   mini($('#order').innerHTML);
+  celebrateOrder(r.reference);
 }
 function useTools(calls){
   for(const c of calls||[]){let r;try{r=JSON.parse(c.result)}catch(e){continue}
@@ -119,7 +132,7 @@ async function speak(text){
 }
 function typing(on){
   let t=$('#typing');
-  if(on&&!t){t=document.createElement('div');t.className='typing';t.id='typing';t.innerHTML='<i></i><i></i><i></i>';log.append(t);scrollDown();$('#st').textContent='a escrever…'}
+  if(on&&!t){t=document.createElement('div');t.className='typing';t.id='typing';t.innerHTML='<i></i><i></i><i></i>';log.append(t);scrollDown();$('#st').textContent='typing…'}
   if(!on&&t){t.remove();$('#st').textContent='online · replies in seconds, 24/7'}
 }
 async function send(text, voice, recording){
