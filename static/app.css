@@ -337,3 +337,11 @@ h3.sub{font-size:16px;margin:24px 0 10px}
   .acc .l{min-height:0}
   .sect{flex-wrap:wrap}.sect .dprog{width:100%;margin-left:0}
 }
+
+/* staff tabs: money never wraps; phones keep the important risk columns */
+.t td.r,.t th.r{white-space:nowrap}
+@media (max-width:760px){
+  #risk th:nth-child(2),#risk td:nth-child(2),#risk th:nth-child(4),#risk td:nth-child(4),
+  #risk th:nth-child(5),#risk td:nth-child(5),#risk th:nth-child(6),#risk td:nth-child(6){display:none}
+  #qd{scroll-margin-top:12px}
+}
