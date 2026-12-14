@@ -41,7 +41,7 @@
         <div class="date" id="bdate">Morning Brief</div>
         <h1 id="hello">Good morning, Helena.</h1>
         <p id="bsub">While Lisbon slept, Night Shift handled the night’s orders and checked the supplier invoices. You only need to decide what’s below.</p>
-        <div class="hb"><button class="btn w" id="replay2">▶ Watch the night in 30 seconds</button><button class="btn s" id="toNight">Open the night queue</button><button class="btn s demo" id="demoBtn">✨ Demo mode</button></div>
+        <div class="hb"><button class="btn w" id="replay2">▶ Watch the night in 15 seconds</button><button class="btn s" id="toNight">Open the night queue</button><button class="btn s demo" id="demoBtn">✨ Demo mode</button></div>
         <div class="night" aria-label="Tonight">
           <div class="nh">Tonight · 21:00 → 07:00</div>
           <div class="ns"><b class="num" id="hs1">–</b><span>messages read</span></div>
@@ -113,7 +113,7 @@
 <script src="/static/common.js"></script>
 <script>
 $('#logo').innerHTML=SEAGULL;$('#logo3').innerHTML=SEAGULL;
-$('#replay2').textContent='▶ Watch the night in 30 seconds';
+$('#replay2').textContent='▶ Watch the night in 15 seconds';
 const tickClock=()=>$('#clock').textContent='Lisboa · '+nowHM();tickClock();setInterval(tickClock,1000);
 const CH={whatsapp_voice:'🎤 voice',whatsapp_text:'💬 WhatsApp',email:'✉️ email',chat:'💬 chat',voz:'🎤 voice',arena:'arena'};
 let INBOX={queue:[],live:[]}, SEL=null, MET=null, INV=null;
@@ -260,7 +260,7 @@ async function replay(){
   const [inb,gi]=await Promise.all([api('/api/staff/inbox'),api('/api/staff/invoices')]);const Q=inb.queue||[];const R=$('#replay');R.style.display='flex';$('#rend').style.display='none';$('#rfeed').style.display='grid';$('#rfeed').innerHTML='';
   ['rc1','rc2','rc3','rc4'].forEach(k=>$('#'+k).textContent='0');
   let c=[0,0,0,0];const toMin=t=>{let [h,m]=t.split(':').map(Number);return ((h+3)%24)*60+m};   // 21:00 -> 0
-  const dur=32000, t0=performance.now();let i=0;const run=replay.run=(replay.run||0)+1;
+  const dur=15000, t0=performance.now();let i=0;const run=replay.run=(replay.run||0)+1;
   const minsAt=p=>p<.72?p/.72*180:p<.82?180+(p-.72)/.1*360:540+(p-.82)/.18*60;   // skip quickly through 00:00-06:00
   function frame(now){
     if(run!==replay.run||R.style.display!=='flex')return;
