@@ -666,3 +666,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #replay .bigbtn{background:var(--mint);color:var(--mintInk)}
 #replay .end .sun{background:radial-gradient(circle,#7ff8ec,#00c9b6);box-shadow:0 0 80px rgba(0,237,214,.5)}
 .mark{color:#fff}.login .mark,.card .mark{color:var(--ink)}
+
+/* chat background: soft sea texture (wave lines + mint glow + faint gull watermark), data: SVG only */
+.customer .log,.staff .mini .log{
+  background-color:#eef5f4;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40' viewBox='0 0 120 40'%3E%3Cpath d='M0 20c10-8 20-8 30 0s20 8 30 0 20-8 30 0 20 8 30 0' fill='none' stroke='%230f8f81' stroke-opacity='.09' stroke-width='1.4'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 48 48'%3E%3Cpath d='M4 25c6-9 12-10 20-2 8-8 14-7 20 2-6-4-12-3-20 6-8-9-14-10-20-6z' fill='%230f8f81' fill-opacity='.05'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 70% 45% at 100% 0%,rgba(0,237,214,.16),transparent 70%),
+    radial-gradient(ellipse 60% 40% at 0% 100%,rgba(15,143,129,.13),transparent 70%),
+    linear-gradient(180deg,#f3f8f7 0%,#e8f2f1 100%);
+  background-size:120px 40px,260px 260px,auto,auto,auto;
+  background-position:0 0,center 55%,0 0,0 0,0 0;
+  background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat;
+}
+.customer .chips,.customer .bar{background:#e8f2f1}
+.customer .day{background:rgba(255,255,255,.85);color:var(--sea);font-family:var(--mono)}
+.customer .msg.a{border:1px solid rgba(15,143,129,.10)}
+.customer .msg.u{background:linear-gradient(135deg,#c8f6ef,#d9faf5);border:1px solid rgba(0,201,182,.25)}
+.customer .bar textarea{border:1px solid rgba(15,143,129,.15)}
