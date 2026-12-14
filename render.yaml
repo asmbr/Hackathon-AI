@@ -1,0 +1,34 @@
+# Render Blueprint: Render -> New -> Blueprint -> pick this repo. It asks for each secret below.
+services:
+  - type: web
+    name: gaivota-night-shift
+    runtime: python
+    plan: starter            # paid: a free instance sleeps after 15 min (bad for the Break)
+    branch: main             # deploy only what the reviewer merged
+    autoDeploy: true
+    buildCommand: "true"     # standard library only, nothing to install
+    startCommand: python3 server.py
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: PREPARE_NIGHT
+        value: "1"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATA_KEY
+        sync: false
+      - key: AI_NIGHT_BASE_URL
+        sync: false
+      - key: AI_NIGHT_KEY
+        sync: false
+      - key: FLAG_A
+        sync: false
+      - key: FLAG_B
+        sync: false
+      - key: FLAG_C
+        sync: false
+      - key: STAFF_PASSWORD
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
