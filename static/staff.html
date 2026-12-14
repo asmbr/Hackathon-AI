@@ -229,7 +229,7 @@ function renderQueue(){
   $('#ql').innerHTML=INBOX.queue.map(it=>`<div class="item ${SEL===it.id?'sel':''}" data-id="${esc(it.id)}">
     <span class="lamp ${esc(lampOf(it))}"></span><div class="t"><b>${esc(it.customer)}</b><span>${esc(it.text)}</span></div>
     <span class="ch">${esc(CH[it.channel]||it.channel)}<br>${esc(it.time)}${it.state==='approved'?' <span class="ok">✓</span>':''}</span></div>`).join('');
-  $$('#ql .item').forEach(d=>d.onclick=()=>show(d.dataset.id));
+  $$('#ql .item').forEach(d=>d.onclick=async()=>{await show(d.dataset.id);if(matchMedia('(max-width:760px)').matches)$('#qd').scrollIntoView({block:'start'})});
 }
 function lineTable(lines){return '<div class="tw" style="margin:12px 0"><table class="t"><thead><tr><th class="r">Qtd</th><th>Un.</th><th>Produto</th><th>SKU</th></tr></thead><tbody>'+lines.map(l=>
   `<tr><td class="r"><b>${l.qty==null?'<span class="tag ask">?</span>':esc(l.qty)}</b></td><td>${esc(l.unit)}</td><td>${esc(l.name)}${l.source==='costume'?'<span class="tag cost">costume</span>':''}${l.variant==='como habitualmente'?'<span class="tag cost">como habitualmente</span>':''}${l.qty==null?'<span class="tag ask">falta quantidade</span>':''}</td><td class="mono muted">${esc(l.sku)}</td></tr>`).join('')+'</tbody></table></div>'}
@@ -261,7 +261,7 @@ function renderLive(){
   const T={order:'Encomenda',claim:'Reclamação',approval_request:'Nota de crédito > 500 EUR: aprovação de gestor',credit_note:'Nota de crédito emitida'};
   $('#live').innerHTML=L.map(i=>`<div class="card"><div class="row"><span class="lamp ${esc(i.status)}"></span><b>${esc(T[i.type]||i.type)}</b><span class="muted">${esc(i.customer)} · ${esc(i.created)} · ${esc(i.id)}</span></div>
     ${i.text?`<div class="raw">${esc(i.text)}</div>`:''}${i.lines?lineTable(i.lines):''}${i.order_id?`<div class="muted">Encomenda ${esc(i.order_id)}${i.amount?' · '+esc(i.amount)+' EUR':''}</div>`:''}
-    ${i.state==='new'&&i.type!=='credit_note'?`<div class="row" style="margin-top:10px"><button class="btn g" data-a="approve" data-id="${esc(i.id)}">${i.type==='approval_request'?'Aprovar como gestor':'Aprovar'}</button><button class="btn r" data-a="reject" data-id="${esc(i.id)}">Rejeitar</button></div>`:`<div style="margin-top:8px"><span class="status ${i.state==='approved'?'green':i.state==='rejected'?'red':''}">${esc(i.state)}</span></div>`}</div>`).join('');
+    ${i.state==='new'&&i.type!=='credit_note'?`<div class="row" style="margin-top:10px"><button class="btn g" data-a="approve" data-id="${esc(i.id)}">${i.type==='approval_request'?'Aprovar como gestor':'Aprovar'}</button><button class="btn r" data-a="reject" data-id="${esc(i.id)}">Rejeitar</button></div>`:`<div style="margin-top:8px"><span class="status ${i.state==='approved'?'green':i.state==='rejected'?'red':''}">${esc({approved:'Aprovado',rejected:'Rejeitado',new:'Novo',issued:'Emitida',done:'Feito'}[i.state]||i.state)}</span></div>`}</div>`).join('');
   $$('#live [data-a]').forEach(b=>b.onclick=()=>decide(b.dataset.id,b.dataset.a));
 }
 // internal assistant (staff only; never sees salaries)
