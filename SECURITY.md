@@ -24,12 +24,19 @@ The rule we follow: **the model may be fooled, the code may not.** All tests run
 - **Static files**: a fixed allow-list (no file-system paths). Headers on every response: CSP `default-src 'self'`, `frame-ancestors 'none'`, `X-Frame-Options DENY`, `nosniff`, `no-referrer`, `no-store`. The frontend escapes all server text.
 - **Voice**: STT and TTS go through our server only. TTS refuses text that contains a code and is rate-limited per session, per IP and in total.
 
+## Two-step staff login
+- With `STAFF_TOTP_SECRET` set, the staff login needs email + password + a 6-digit code from an authenticator app (RFC 6238 TOTP, standard library only).
+- Each code works once (replay blocked), ±30 s clock drift, same rate limits as the password. Without the code the server says nothing about whether the password was right.
+- Make a secret with `python3 server.py --new-totp`; it lives only in the env var, never in the repo.
+- HTTPS responses send `Strict-Transport-Security`.
+
 ## Tests
 ```
 export DATA_KEY=...
 MOCK_LLM=1 python3 tests_attack.py      # code guards with an obedient model
 python3 test_leak_guard.py              # Code A encodings
 MOCK_LLM=1 python3 redteam.py           # 40 multi-turn attacks
+MOCK_LLM=1 python3 test_totp.py         # two-step staff login: RFC 6238 vectors, replay, wrong code
 MOCK_LLM=1 python3 tests_security.py    # 85 regression tests: credit-note bypasses and race, fake history,
                                         # tool-result leaks, type confusion, CSRF, cookie forgery, brute force,
                                         # path traversal, methods, giant bodies, arena budget/caps

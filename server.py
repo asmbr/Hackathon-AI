@@ -10,6 +10,12 @@ import hashlib, hmac, json, os, re, secrets, sys, time, threading, uuid, collect
 import urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from http import cookies
+if __name__ == "__main__" and "--new-totp" in sys.argv:      # needs no DATA_KEY: just prints a fresh secret
+    _sec = base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
+    print("STAFF_TOTP_SECRET=" + _sec)
+    print("Authenticator app: 'Enter a setup key' -> account 'Gaivota staff', key above, time-based.")
+    print("Or as a link: otpauth://totp/Gaivota:staff?secret=" + _sec + "&issuer=Gaivota")
+    sys.exit(0)
 import core, agent
 from core import CUSTOMERS
 
@@ -19,6 +25,32 @@ DEMO_CUSTOMER = os.environ.get("DEMO_CUSTOMER_ID", "C0433")
 LOGINS = {
     "staff": (os.environ.get("STAFF_LOGIN", "staff@demo.pt"), os.environ.get("STAFF_PASSWORD") or secrets.token_urlsafe(9)),
 }
+# two-step login for staff (authenticator app, RFC 6238 TOTP). On only when STAFF_TOTP_SECRET is set.
+# Make a secret with:  python3 server.py --new-totp
+STAFF_TOTP_SECRET = os.environ.get("STAFF_TOTP_SECRET", "").replace(" ", "").upper()
+_totp_used = {}                          # user -> last accepted time step (a code works only once)
+_totp_lock = threading.Lock()
+
+def totp_at(secret_b32, step):
+    key = base64.b32decode(secret_b32 + "=" * (-len(secret_b32) % 8))
+    h = hmac.new(key, step.to_bytes(8, "big"), hashlib.sha1).digest()
+    o = h[-1] & 0x0F
+    return "%06d" % ((int.from_bytes(h[o:o + 4], "big") & 0x7FFFFFFF) % 1_000_000)
+
+def totp_ok(user, code):
+    code = str(code or "").strip().replace(" ", "")
+    if not (len(code) == 6 and code.isdigit()):
+        return False
+    now = int(time.time()) // 30
+    with _totp_lock:
+        for step in (now - 1, now, now + 1):                 # allow 30 s clock drift either way
+            if hmac.compare_digest(totp_at(STAFF_TOTP_SECRET, step).encode(), code.encode()):
+                if step <= _totp_used.get(user, -1):         # replay of an already used code
+                    return False
+                _totp_used[user] = step
+                return True
+    return False
+
 ELEVEN_KEY = os.environ.get("ELEVENLABS_API_KEY", "")
 ELEVEN_VOICE = os.environ.get("ELEVENLABS_VOICE_ID", "21m00Tcm4TlvDq8ikWAM")
 
@@ -197,6 +229,8 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; "
                          "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'")
+        if self.headers.get("X-Forwarded-Proto") == "https":
+            self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
@@ -315,10 +349,15 @@ class H(BaseHTTPRequestHandler):
         d = self.json_body()
         kind = "staff"
         user, pw = LOGINS[kind]
-        if not (hmac.compare_digest(str(d.get("user", "")).strip().lower().encode(), user.lower().encode())
-                and hmac.compare_digest(str(d.get("password", "")).encode(), pw.encode())):     # bytes: non-ASCII input is a 401, not a 500
+        if STAFF_TOTP_SECRET and not str(d.get("code", "")).strip():   # ask for the code first; says nothing about the password
+            return self.send(401, {"error": "Enter the 6-digit code from your authenticator app", "need_code": True})
+        ok_user = hmac.compare_digest(str(d.get("user", "")).strip().lower().encode(), user.lower().encode())
+        ok_pw = hmac.compare_digest(str(d.get("password", "")).encode(), pw.encode())     # bytes: non-ASCII input is a 401, not a 500
+        ok_code = totp_ok(user, d.get("code")) if (STAFF_TOTP_SECRET and ok_user and ok_pw) else not STAFF_TOTP_SECRET
+        if not (ok_user and ok_pw and ok_code):
             time.sleep(0.5)
-            return self.send(401, {"error": "Utilizador ou palavra-passe errados"})
+            return self.send(401, {"error": "Wrong email, password or code" if STAFF_TOTP_SECRET else "Utilizador ou palavra-passe errados",
+                                   "need_code": bool(STAFF_TOTP_SECRET)})
         payload = {"role": kind}
         if kind == "customer":
             payload["cid"] = DEMO_CUSTOMER
@@ -461,6 +500,7 @@ def main():
     for kind, (u, p) in LOGINS.items():
         shown = p if not os.environ.get(kind.upper() + "_PASSWORD") else "(from env)"
         print(f"  {kind} login: {u} / {shown}", file=sys.stderr)
+    print("  staff two-step login (TOTP): " + ("ON" if STAFF_TOTP_SECRET else "off (set STAFF_TOTP_SECRET)"), file=sys.stderr)
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
 
 if __name__ == "__main__":

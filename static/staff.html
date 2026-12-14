@@ -14,6 +14,7 @@
   <h2>Sign in to Night Shift</h2><p>Gaivota staff area. The Morning Brief is ready at 07:00.</p>
   <form id="lf"><label for="lu">Email</label><input id="lu" placeholder="name@gaivota.pt" autocomplete="username">
   <label for="lp">Password</label><input id="lp" type="password" placeholder="••••••••" autocomplete="current-password">
+  <div id="lcw" style="display:none"><label for="lc">Authenticator code</label><input id="lc" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="123456" autocomplete="one-time-code"></div>
   <div class="err" id="le"></div><button class="btn p" style="width:100%;padding:13px">Sign in</button></form>
 </div>
 
@@ -125,7 +126,8 @@ async function boot(){
   await refresh();
 }
 $('#lf').onsubmit=async e=>{e.preventDefault();
-  const r=await api('/api/login',{user:$('#lu').value,password:$('#lp').value});
+  const r=await api('/api/login',{user:$('#lu').value,password:$('#lp').value,code:$('#lc').value});
+  if(r.need_code){$('#lcw').style.display='';$('#lc').value='';$('#lc').focus()}
   if(r.ok)boot();else $('#le').textContent=r.error||'Error';};
 $('#out').onclick=async e=>{e.preventDefault();await api('/api/logout',{});location.href='/'};
 function goTab(k){$$('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===k));
