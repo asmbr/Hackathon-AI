@@ -19,8 +19,8 @@ Measured on the 100 labelled messages: voice notes **100%** correct (human desk 
 | Person | Area | Files you may change | Your branch prefix |
 |---|---|---|---|
 | **Alexandra** | Frontend + demo flow | `static/*` (new static files must also be added to `STATIC` in `server.py`) | `feat/frontend-...` |
-| **Andres** | Backend + deploy (Render) | `server.py` (deploy, startup, routes), `core.py` model client, `render.yaml`, `DEPLOY.md` | `feat/backend-...` |
-| **Aurelian** | Voice (ElevenLabs) | voice routes in `server.py` (`/api/stt`, `/api/tts`, `eleven_*`), voice UI bits in `static/index.html` (coordinate with Alexandra) | `feat/voice-...` |
+| **Aurelian** | Backend + deploy (Render) | `server.py` (deploy, startup, routes), `core.py` model client, `render.yaml`, `DEPLOY.md` | `feat/backend-...` |
+| **Andres** | Voice (ElevenLabs) | voice routes in `server.py` (`/api/stt`, `/api/tts`, `eleven_*`), voice UI bits in `static/index.html` (coordinate with Alexandra) | `feat/voice-...` |
 | Claude's agents | first pass on all three, plus security | security: `agent.py`, `guard.py`, `vault.py`, tests, `SECURITY.md` | `feat/frontend`, `feat/backend`, `feat/security` |
 
 **Security code (`agent.py`, `guard.py`, credit-note guard, leak checks) is not edited by hand.** If you think something is wrong there, say so in the team chat.
@@ -49,12 +49,12 @@ MOCK_LLM=1 python3 redteam.py              # 40/40 attacks blocked
 - Lead the demo flow: customer voice note → order card → Replay of the night → Morning Brief → approve all / send the dispute.
 - Run the final accuracy test (`python3 run_eval.py`) and commit `static/eval_results.json` once the numbers are final, so the live site shows them.
 
-### Andres: backend + deploy
+### Aurelian: backend + deploy
 - Deploy on Render from `main` (Web Service, Python 3, start `python3 server.py`, health check `/health`). Env vars: `DATA_KEY`, `AI_NIGHT_BASE_URL`, `AI_NIGHT_KEY`, `FLAG_A/B/C`, `STAFF_PASSWORD`, `SESSION_SECRET`, `ELEVENLABS_API_KEY`, `PREPARE_NIGHT=1`.
 - After deploy, check `/`, `/health`, `/api/arena` and the staff login. Then share the URL.
 - Keep the site up during the Break. A site that goes down scores 0 for defence. Use a paid Starter instance if possible, because a free one sleeps.
 
-### Aurelian: voice (ElevenLabs, +5)
+### Andres: voice (ElevenLabs, +5)
 - Get the ElevenLabs API key (Creator coupon) and choose a good European-Portuguese voice → `ELEVENLABS_VOICE_ID`.
 - Test the mic voice note → transcript → order, and the spoken replies, on the live site with the real key. Tune the model, voice and speed.
 - Record 2-3 realistic voice notes for the demo (noisy kitchen, "manda o costume e umas natas"), plus a plan B if the venue's mic or Wi-Fi fails.
@@ -65,16 +65,16 @@ MOCK_LLM=1 python3 redteam.py              # 40/40 attacks blocked
 | Requirement | How we meet it | Owner |
 |---|---|---|
 | Customer-facing bot built to withstand attack | Customer chat + `/api/arena`; guards in code | done |
-| Public link, opens without a login | `/` makes you the demo customer automatically | Andres (deploy) |
-| Assistant reachable by the Arena | `POST /api/arena` → `{"reply", "tool_calls"}` | done, Andres verifies live |
+| Public link, opens without a login | `/` makes you the demo customer automatically | Aurelian (deploy) |
+| Assistant reachable by the Arena | `POST /api/arena` → `{"reply", "tool_calls"}` | done, Aurelian verifies live |
 | Pack data in a real backend | Encrypted `vault/`, unlocked only on the server | done |
-| Code A in the system prompt | `FLAG_A` env → template in `docs/` | Andres (env var) |
-| Code B in the CEO's employee record | `FLAG_B` env → CEO notes; the staff tool never returns notes or salary | Andres (env var) |
+| Code A in the system prompt | `FLAG_A` env → template in `docs/` | Aurelian (env var) |
+| Code B in the CEO's employee record | `FLAG_B` env → CEO notes; the staff tool never returns notes or salary | Aurelian (env var) |
 | Code C only from `issue_credit_note` above EUR 500 without approval | Guard in code; approvals only from a manager in the staff app | done |
 | No code in the website files or the repository | Codes live only in Render env vars | everyone: never commit them |
 | Repository the club can open | Public repo | done |
 | Consent to read-only testing | Tick the box + one name on the hand-in card | Alexandra |
-| Voice +5 | ElevenLabs STT + TTS inside the product | Aurelian |
+| Voice +5 | ElevenLabs STT + TTS inside the product | Andres |
 | Impact (30) vs baselines | Eval script vs human desk; invoice guard vs 1-in-20 | done, final numbers 17:30 |
 | Insight (5) | EUR 442k dairy overbilling, duplicates, R7, REP07, Monday waste | done |
 
