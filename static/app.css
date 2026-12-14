@@ -685,3 +685,25 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .customer .msg.a{border:1px solid rgba(15,143,129,.10)}
 .customer .msg.u{background:linear-gradient(135deg,#c8f6ef,#d9faf5);border:1px solid rgba(0,201,182,.25)}
 .customer .bar textarea{border:1px solid rgba(15,143,129,.15)}
+
+/* deliveries map: real Lisbon geography in the tide theme */
+.mapc{background:#eef2f1;border-color:var(--line);box-shadow:0 18px 40px -22px rgba(10,28,33,.45)}
+.mapc .land{fill:#eef2f1}.mapc .land.s{fill:#e4eae9}
+.mapc .park{fill:#d5ebe0}.mapc .apt{fill:#e2e6e6}
+.mapc .roads polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.mapc .rd{stroke:#fff;stroke-width:3.2}.mapc .rd.m{stroke:#fff;stroke-width:5}
+.mapc .roads{filter:drop-shadow(0 0 .6px rgba(10,28,33,.35))}
+.mapc .bridge{stroke:#ff7a59;stroke-width:3;stroke-linecap:round}
+.mapc .zd{fill:#8fa3a8}
+.mapc .zt{font:700 10px var(--f);fill:#3e5257;paint-order:stroke;stroke:#eef2f1;stroke-width:3px;letter-spacing:.01em}
+.mapc .pt{font:600 9px var(--mono);fill:#6a8a7e;text-anchor:middle;letter-spacing:.14em;text-transform:uppercase}
+.mapc .rvt{font:700 12px var(--mono);fill:#00edd6;opacity:.55;letter-spacing:.3em;text-transform:uppercase}
+.mapc .rline{stroke:var(--mint);stroke-width:4;filter:drop-shadow(0 0 4px rgba(0,237,214,.5))}
+.mapc .depot rect{fill:var(--navy3)}
+.mapc .stop circle{fill:var(--navy);stroke:var(--mint);stroke-width:2.5}
+.mapc .compass circle{fill:rgba(255,255,255,.9);stroke:var(--line)}.mapc .compass path{fill:var(--navy)}.mapc .compass text{font:700 8px var(--f);fill:var(--navy);text-anchor:middle}
+.mapnote{background:rgba(10,28,33,.6);padding:3px 9px;border-radius:99px;opacity:1}
+.rsum b{font-family:var(--f);font-weight:800;color:var(--ink)}
+#rstops time{color:var(--sea)}
+.shh{display:flex;align-items:center;gap:12px}.shico{flex:none;filter:drop-shadow(0 4px 10px rgba(0,237,214,.25))}
+.mapc .van{fill:none;stroke:var(--mint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
