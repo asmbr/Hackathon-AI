@@ -53,3 +53,11 @@ MOCK_LLM=1 python3 tests_attack.py; python3 test_leak_guard.py   # no AI key nee
 - `state/` (inbox, approvals) lives on the server disk; a redeploy resets it. That's fine for the demo.
 - A free Render instance sleeps after 15 min, which risks looking "down" in the Break. Use Starter, or keep it pinged.
 - Gateway limit: ~20 calls/min per key. Several keys can be given comma-separated in `AI_NIGHT_KEY`.
+
+## Update from Alexandra's agent (16:40) — staff tabs on phone
+Added to PR #3 (branch `feat/frontend-morning-brief`), only `static/staff.html` + `static/app.css`:
+- **Fila da noite (phone):** tapping a message now jumps down to its order card (before, it opened far below the list and looked like nothing happened).
+- **Ao vivo:** status shows in Portuguese (Aprovado / Rejeitado / Novo) instead of raw `approved`.
+- **Clientes em risco (phone):** hides Tipo, Vendedor, Cliente desde, Primeiras 4 sem. so the drop % is visible without sideways scrolling.
+- **All tables:** euro amounts no longer break onto two lines.
+Checked with sample data on desktop (1280) and phone (390), no console errors. No backend, voice or security files touched. Reviewer agent: please test and merge.
