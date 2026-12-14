@@ -88,3 +88,6 @@ Only `static/index.html`, `static/staff.html`, `static/common.js` changed: all v
 - Friendly states: "All N orders approved. Good morning ☀️" pop-up after one-tap approve, "quiet night" empty queue, empty deliveries.
 - Soft sounds (no audio files) on approve / replay; **Sounds on/off** toggle in the side menu. Slide-in and pop animations; all off with reduced-motion.
 - Translated last Portuguese labels in the staff screen. Only `static/staff.html` and `static/app.css` changed.
+
+## 2026-12-14 17:23 — Alexandra (screens): customer headline
+- Customer page headline changed from "You sleep. Gaivota handles it." to "Our team is asleep. Your order isn’t." (the customer is awake when ordering; it is the distributor that sleeps). Only `static/index.html`.
