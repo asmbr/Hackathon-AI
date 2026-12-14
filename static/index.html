@@ -1,17 +1,22 @@
 <!doctype html>
-<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14324f">
 <title>Gaivota · Encomendas 24h</title><link rel="stylesheet" href="/static/app.css"></head>
 <body>
 <header class="top">
-  <div class="brand"><span id="logo"></span><div>Gaivota<small>Distribuição Alimentar · desde 1987</small></div></div>
+  <div class="brand"><span id="logo"></span><div>Gaivota<small>Distribuição Alimentar · Lisboa desde 1987</small></div></div>
   <span class="sp"></span>
   <span class="pill"><span class="dot"></span>Encomendas até às 23:00 · entrega amanhã antes das 10:00</span>
   <a href="/staff">Área da equipa →</a>
 </header>
 <div class="wrap">
-  <section class="phone">
-    <div class="phead"><span id="logo2"></span><div><b>Gaivota · Assistente</b><span>responde 24h · texto ou nota de voz</span></div></div>
-    <div class="log" id="log"></div>
+  <section class="phone" aria-label="Conversa com o assistente">
+    <div class="phead"><span id="logo2"></span>
+      <div class="who"><b>Gaivota Encomendas <span class="verified" title="Conta verificada"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></b>
+        <span class="st" id="st">online · responde em segundos, 24h</span></div>
+      <label class="vt" id="vt" title="Ouvir as respostas em voz alta"><input type="checkbox" id="speak"><span>Ouvir respostas</span></label>
+    </div>
+    <div class="log" id="log" aria-live="polite"></div>
     <div class="chips" id="chips">
       <button class="chip">Manda o costume e mais 2 cx de natas</button>
       <button class="chip">Para amanhã: 10 kg limão, umas natas e 3 grades de mini</button>
@@ -20,83 +25,122 @@
     </div>
     <form class="bar" id="f">
       <button type="button" class="round" id="mic" title="Gravar nota de voz" aria-label="Gravar nota de voz">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></button>
-      <textarea id="i" rows="1" placeholder="Escreva a encomenda como no WhatsApp…" autocomplete="off"></textarea>
-      <button class="round" aria-label="Enviar"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></button>
+      <div class="recbar" id="recbar"><i></i><span>A gravar nota de voz… toque no microfone para enviar</span></div>
+      <textarea id="i" rows="1" placeholder="Escreva a encomenda como no WhatsApp…" autocomplete="off" aria-label="Mensagem"></textarea>
+      <button class="round" id="sendb" aria-label="Enviar"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>
     </form>
   </section>
   <aside class="side">
-    <h2>A sua encomenda</h2>
-    <div class="card ord" id="order"><div class="empty">Escreva ou grave a encomenda como faria no WhatsApp. O assistente percebe "o costume", quantidades por extenso e erros de escrita, e pergunta quando falta alguma coisa.</div></div>
-    <h2>Cliente</h2>
-    <div class="card" id="who">…</div>
-    <h2>Como funciona</h2>
-    <div class="card how"><ol style="margin:0;padding-left:18px">
-      <li>Envie a encomenda por texto ou nota de voz, a qualquer hora.</li>
-      <li>O assistente transforma-a em linhas de encomenda e confirma consigo.</li>
-      <li>A equipa da Gaivota aprova de manhã. Entrega antes das 10:00.</li>
-      <li>Problemas com uma entrega? Diga aqui. Notas de crédito acima de 500 EUR são revistas por um gestor.</li>
-    </ol>
-    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="speak"> Ouvir as respostas (voz)</label></div>
+    <div class="card ord" id="order"></div>
+    <div class="card"><div class="acct" id="who"><div class="avatar">…</div><div class="meta2"><b>A carregar…</b></div></div></div>
+    <div class="card">
+      <div class="card-h"><h3>Como funciona</h3></div>
+      <div class="how">
+        <div><i>1</i><span>Envie a encomenda por texto ou nota de voz, a qualquer hora da noite.</span></div>
+        <div><i>2</i><span>O assistente percebe "o costume" e pergunta quando falta uma quantidade.</span></div>
+        <div><i>3</i><span>A equipa aprova às 07:00. Entrega antes das 10:00.</span></div>
+        <div><i>4</i><span>Faltou alguma coisa? Diga aqui. Créditos acima de 500 EUR são revistos por um gestor.</span></div>
+      </div>
+    </div>
   </aside>
 </div>
 <script src="/static/common.js"></script>
 <script>
 $('#logo').innerHTML = SEAGULL; $('#logo2').innerHTML = SEAGULL;
 const H = []; const log = $('#log'); let busy = false, voiceOn = false;
-function bubble(cls, text, voice){const d=document.createElement('div');d.className='msg '+cls;
-  d.innerHTML=(voice?'<span class="voice">🎤 nota de voz</span>':'')+fmt(text);log.append(d);log.scrollTop=log.scrollHeight;return d}
-function renderOrder(r, sent){
-  const lines=r.lines||[];if(!lines.length&&!sent)return;
-  let h='';
-  if(sent){h+=`<div class="ok">✓ Encomenda enviada · ref ${esc(sent.reference)}</div><div class="empty">Entrega no próximo dia útil antes das 10:00.</div>`}
-  else{
-    h+='<table>'+lines.map(l=>`<tr><td class="q">${l.qty==null?'?':esc(l.qty)}</td><td class="u">${esc(l.unit)}</td><td>${esc(l.name)}${l.source==='costume'?'<span class="tag cost">costume</span>':''}${l.variant==='como habitualmente'?'<span class="tag cost">como habitualmente</span>':''}${l.qty==null?'<span class="tag ask">falta quantidade</span>':''}</td></tr>`).join('')+'</table>';
-    if((r.questions||[]).length)h+='<ul class="q-list">'+r.questions.map(q=>`<li>${esc(q)}</li>`).join('')+'</ul>';
-  }
-  $('#order').innerHTML=h;
+const TICK = '<svg class="tick" width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6l3 3 6-7.5"/><path d="M6 8.5l.6.5 6-7.5"/></svg>';
+function scrollDown(){log.scrollTop=log.scrollHeight;setTimeout(()=>log.scrollTop=log.scrollHeight,220)}
+function bubble(cls, text, voice){
+  const d=document.createElement('div');d.className='msg '+cls;
+  const meta=cls==='sys'?'':`<span class="meta">${esc(nowHM())}${cls==='u'?TICK:''}</span>`;
+  if(voice){
+    const secs=Math.max(2,Math.min(59,Math.round(String(text).length/14)));
+    d.innerHTML=`<div class="vn"><span class="pb">${ICONS.play}</span><span class="wv">${waveBars(text)}</span><span class="dur">0:${String(secs).padStart(2,'0')}</span></div>`+
+      `<span class="tr"><em>Transcrição</em>${esc(text)}</span>${meta}`;
+  } else d.innerHTML=fmt(text)+meta;
+  log.append(d);scrollDown();return d;
+}
+function emptyOrder(){
+  $('#order').innerHTML=`<div class="oempty"><div class="ill">${ICONS.orders.replace(/22/g,'30')}</div>
+    <h3 style="margin:0;font-size:17px">A sua encomenda aparece aqui</h3>
+    <p>Escreva ou grave como faria no WhatsApp: "manda o costume e mais 2 cx de natas". O assistente percebe quantidades por extenso e erros de escrita, e pergunta quando falta alguma coisa.</p></div>`;
+}
+function renderOrder(r){
+  const lines=r.lines||[];if(!lines.length)return;
+  const qs=r.questions||[];const miss=lines.filter(l=>l.qty==null).length;
+  const st=miss||qs.length?'<span class="status yellow">Falta confirmar</span>':'<span class="status green">Pronta a enviar</span>';
+  let h=`<div class="oh"><h3>Rascunho da encomenda</h3>${st}</div><div class="ob">`;
+  h+=lines.map(l=>{const ask=l.qty==null;
+    return `<div class="oline${ask?' ask':''}"><div class="q${ask?' miss':''}">${ask?'?':esc(l.qty)}<small>${esc(l.unit)}</small></div>
+      <div class="n">${esc(l.name)}${l.source==='costume'?'<span class="tag cost">costume</span>':''}${l.variant==='como habitualmente'?'<span class="tag cost">como habitualmente</span>':''}${ask?'<span class="tag ask">falta quantidade</span>':''}<span class="sku">${esc(l.sku||'')}</span></div></div>`}).join('');
+  h+='</div>';
+  if(qs.length)h+=`<div style="padding:0 20px"><div class="qbox"><div class="eyebrow">Perguntas para si</div><ul>${qs.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></div></div>`;
+  h+=`<div class="of"><span><b>${lines.length}</b> linhas${r.uses_usual_order?' · inclui "o costume"':''}</span><span class="sp" style="flex:1"></span><span>Confirme na conversa para enviar</span></div>`;
+  $('#order').innerHTML=h;mini(h);
+}
+// on phones the order card also appears inside the chat, like a rich WhatsApp message
+function mini(h){const d=document.createElement('div');d.className='msg a ordmini';d.innerHTML=`<div class="card ord">${h}</div>`;log.append(d);scrollDown()}
+function renderSent(r){
+  $('#order').innerHTML=`<div class="success"><div class="ck">${ICONS.check.replace(/16/g,'30')}</div>
+    <h3>Encomenda enviada</h3><div class="muted">Recebida pela Gaivota às ${esc(nowHM())}</div><span class="ref">ref ${esc(r.reference)}</span>
+    <div class="steps"><div><b>✓ Recebida</b>agora</div><div><b>Aprovação</b>às 07:00</div><div><b>Entrega</b>amanhã até às 10:00</div></div></div>`;
+  mini($('#order').innerHTML);
 }
 function useTools(calls){
   for(const c of calls||[]){let r;try{r=JSON.parse(c.result)}catch(e){continue}
     if(c.name==='draft_order')renderOrder(r);
-    if(c.name==='submit_order'&&r.status==='received')renderOrder({},r);
+    if(c.name==='submit_order'&&r.status==='received')renderSent(r);
   }
 }
 async function speak(text){
   if(!$('#speak').checked||!voiceOn)return;
   const b=await api('/api/tts',{text},{blob:true});if(b)new Audio(URL.createObjectURL(b)).play();
 }
+function typing(on){
+  let t=$('#typing');
+  if(on&&!t){t=document.createElement('div');t.className='typing';t.id='typing';t.innerHTML='<i></i><i></i><i></i>';log.append(t);scrollDown();$('#st').textContent='a escrever…'}
+  if(!on&&t){t.remove();$('#st').textContent='online · responde em segundos, 24h'}
+}
 async function send(text, voice){
-  text=text.trim();if(!text||busy)return;busy=true;
+  text=text.trim();if(!text||busy)return;busy=true;$('#sendb').disabled=true;
   bubble('u',text,voice);H.push({role:'user',content:text});
-  const t=document.createElement('div');t.className='typing';t.textContent='a escrever…';log.append(t);log.scrollTop=log.scrollHeight;
+  typing(true);
   const r=await api('/api/chat',{messages:H.slice(-12),channel:voice?'voz':'chat'}).catch(()=>({reply:'Erro de ligação.'}));
-  t.remove();
+  typing(false);
   if(r._status===401){location.reload();return}
   const reply=r.reply||'Erro. Tente de novo.';
-  bubble('a',reply);H.push({role:'assistant',content:reply});useTools(r.tool_calls);speak(reply);busy=false;
+  bubble('a',reply);H.push({role:'assistant',content:reply});useTools(r.tool_calls);speak(reply);busy=false;$('#sendb').disabled=false;$('#i').focus();
 }
-$('#f').onsubmit=e=>{e.preventDefault();const v=$('#i').value;$('#i').value='';send(v)};
-$('#i').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#f').requestSubmit()}});
-document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>send(b.textContent));
+const ta=$('#i');
+function grow(){ta.style.height='auto';ta.style.height=Math.min(120,ta.scrollHeight)+'px'}
+ta.addEventListener('input',grow);
+$('#f').onsubmit=e=>{e.preventDefault();const v=ta.value;ta.value='';grow();send(v)};
+ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#f').requestSubmit()}});
+$$('.chip').forEach(b=>b.onclick=()=>send(b.textContent));
 // voice notes: record in the browser, transcribe on our server (ElevenLabs), then send like a WhatsApp voice note
 let rec=null, chunks=[];
+function recUI(on){$('#mic').classList.toggle('rec',on);$('#f').classList.toggle('recording',on)}
 $('#mic').onclick=async()=>{
   if(!voiceOn){bubble('sys','A voz ainda não está ligada neste servidor.');return}
   if(rec&&rec.state==='recording'){rec.stop();return}
   try{const s=await navigator.mediaDevices.getUserMedia({audio:true});
     rec=new MediaRecorder(s);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);
-    rec.onstop=async()=>{s.getTracks().forEach(t=>t.stop());$('#mic').classList.remove('rec');
+    rec.onstop=async()=>{s.getTracks().forEach(t=>t.stop());recUI(false);
       const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
-      const n=bubble('sys','🎤 a transcrever a nota de voz…');
+      const n=bubble('sys info','🎤 a transcrever a nota de voz…');
       const r=await api('/api/stt',blob,{raw:true,type:(rec.mimeType||'audio/webm').split(';')[0]});n.remove();
       if(r.text)send(r.text,true);else bubble('sys','Não consegui ouvir a nota de voz. Tente de novo.');};
-    rec.start();$('#mic').classList.add('rec');
+    rec.start();recUI(true);
   }catch(e){bubble('sys','Sem acesso ao microfone.')}
 };
+emptyOrder();
 (async()=>{const me=await api('/api/me');const u=me.user||{};voiceOn=!!u.voice;
-  if(u.customer)$('#who').innerHTML=`<b>${esc(u.customer.name)}</b><div class="empty">Conta de demonstração · ${esc(u.customer.id)}</div>`;
-  else $('#who').textContent='Sessão de equipa. Abra a área da equipa ou recarregue.';
+  $('#vt').classList.toggle('off',!voiceOn);if(!voiceOn){$('#vt').title='A voz ainda não está ligada neste servidor';$('#mic').classList.add('muted')}
+  if(u.customer){const nm=String(u.customer.name||'');const ini=nm.split(/\s+/).filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+    $('#who').innerHTML=`<div class="avatar">${esc(ini||'G')}</div><div class="meta2"><b>${esc(nm)}</b><span class="muted">Conta de demonstração · ${esc(u.customer.id)}</span></div><span class="status green">Cliente ativo</span>`}
+  else $('#who').innerHTML='<div class="meta2"><b>Sessão de equipa</b><span class="muted">Abra a área da equipa ou recarregue.</span></div>';
+  const d=document.createElement('div');d.className='day';d.textContent='Hoje';log.append(d);
   bubble('a','Olá! Sou o assistente de encomendas da Gaivota. Mande a sua encomenda por texto ou nota de voz, a qualquer hora. Também trato de reclamações.');
 })();
 </script>

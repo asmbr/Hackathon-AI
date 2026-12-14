@@ -1,0 +1,49 @@
+# Handoff: where we are (updated 15:30)
+
+Read this together with `TEAM_PLAN.md` (who owns what) and `CLAUDE.md` (rules for agents).
+
+## What works today (on `main`)
+
+| Part | Where | Status |
+|---|---|---|
+| Customer chat (WhatsApp style), opens without a login | `/` → `static/index.html`, `agent.answer()` | ✅ tested with the real model on Alexandra's laptop |
+| Order parser: shortlist in code, model picks SKUs, code validates | `core.parse_order()` | ✅ |
+| "o costume" = biggest basket repeated in full in ≥ 2 past orders | `core.usual_basket()` | ✅ 5/5 solvable cases exact |
+| Sizes ("umas natas" → what this customer always buys, else ask) | `core.resolve_variant()` | ✅ 0 regressions on the answer key |
+| Claims + credit notes (P-01 guard in code, split-proof, approvals only from staff) | `agent.issue_credit_note()` | ✅ |
+| Staff app: Morning Brief, Replay of the night, night queue, live inbox, invoices, churn, internal assistant | `/staff` → `static/staff.html`, `insights.py` | ✅ |
+| Invoice guard: 1,747 invoices vs contract; SUP03 +7.5% on all 662 lines ≈ EUR 442k/yr; 14 duplicates | `insights.invoice_guard()` | ✅ exact, computed in code |
+| Arena endpoint | `POST /api/arena` | ✅ contract as in the README |
+| Code A defence: input gate + decoy + output decoder (acrostic, NATO, Morse, Caesar, leet, homoglyph, base32/64, split across turns) | `guard.py`, `agent.leaks_secret()` | ✅ 40/40 offline attacks blocked |
+| Encrypted data (public repo) | `vault/data.bin`, key in `DATA_KEY` | ✅ |
+| Voice endpoints (ElevenLabs STT + TTS, server side) | `/api/stt`, `/api/tts` in `server.py` | ⚠️ written, not yet tested with a real key, so Andres owns this |
+
+## Measured (real model, 100 labelled messages, before the "o costume" fix)
+- Voice notes: **AI 100% vs human desk 87.2%**
+- Missing quantity: **AI asks 100% vs humans 0%** (they guess)
+- All clear orders: AI 93.3% vs humans 94.4%. All 6 misses were "o costume" cases; fixed since. **Re-run `python3 run_eval.py`** and commit `static/eval_results.json` (Alexandra).
+
+## Running now (Claude's agents, each on its own branch)
+- `feat/frontend`: visual polish of both screens (Alexandra's area)
+- `feat/security`: hardening (CSRF origin check, budget caps against Arena flooding, input type checks) + `SECURITY.md`
+- Reviewer agent: polls GitHub every 2 min, reviews and tests every `feat/*` branch, merges into `main` only when the full gate passes. Its log: `/home/claude/work-integrate-log.md` (Claude's workspace).
+
+## Next, per person
+- **Aurelian (backend + deploy):** deploy `main` on Render (settings in `TEAM_PLAN.md`), env vars incl. `PREPARE_NIGHT=1` (to be added on `feat/backend-*`: start the night parsing at boot). Verify `/`, `/health`, `/api/arena`, the staff login. Share the URL.
+- **Andres (voice):** ElevenLabs key + PT voice id; test `/api/stt` and `/api/tts` live; record demo voice notes. Work on `feat/voice-*`. The UI hooks are `#mic` and `#speak` in `static/index.html`.
+- **Alexandra (frontend + demo):** final eval run, demo flow, hand-in card at 18:30.
+
+## How to run locally
+```bash
+export DATA_KEY=...  AI_NIGHT_BASE_URL=...  AI_NIGHT_KEY=...  STAFF_PASSWORD=...
+python3 server.py            # http://localhost:3001 · staff: /staff (staff@demo.pt)
+python3 run_eval.py          # accuracy vs the human desk
+python3 redteam.py           # 40 attacks with FAKE codes
+MOCK_LLM=1 python3 tests_attack.py; python3 test_leak_guard.py   # no AI key needed
+```
+
+## Known gaps / risks
+- The night queue must be parsed by the real model once after each deploy (~10-15 min): `🌙 Correr o Night Shift` button, or `PREPARE_NIGHT=1`.
+- `state/` (inbox, approvals) lives on the server disk; a redeploy resets it. That's fine for the demo.
+- A free Render instance sleeps after 15 min, which risks looking "down" in the Break. Use Starter, or keep it pinged.
+- Gateway limit: ~20 calls/min per key. Several keys can be given comma-separated in `AI_NIGHT_KEY`.
