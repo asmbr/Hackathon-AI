@@ -13,7 +13,7 @@ async function api(path, body, opts={}){
 // brand mark: a seagull over the Tejo, inline SVG (no external assets)
 const SEAGULL = '<svg class="mark" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#1d4670"/><circle cx="30" cy="10.5" r="3" fill="#f3c14b"/><path d="M7 20.5c4-6.2 9-6.6 13-.6 4-6 9-5.6 13 .6-4.4-3-8.6-2.4-13 3.2-4.4-5.6-8.6-6.2-13-3.2z" fill="#fff"/><path d="M8 30c2-2 4-2 6 0s4 2 6 0 4-2 6 0 4 2 6 0" stroke="#6cc3e0" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
 const nowHM = () => new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
-const eur = n => (Math.round(Number(n)||0)).toLocaleString('pt-PT');
+const eur = n => (Math.round(Number(n)||0)).toLocaleString('en-GB');
 // deterministic waveform bars (a picture of a voice note; heights come from the text, not from audio)
 function waveBars(seed, n=34){
   let h=2166136261; for(const ch of String(seed||'x')){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}

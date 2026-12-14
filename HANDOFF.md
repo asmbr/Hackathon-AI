@@ -79,3 +79,6 @@ Only `static/index.html`, `static/staff.html` and `static/app.css` changed. No b
 - **Checked with sample data:** desktop 1440/1280 and phone 390; all tabs, draft order, internal assistant, night-order selection, Shield and the full one-tap demo. No page errors or horizontal overflow. Real server data/login still needs the team's normal reviewer gate.
 
 Reviewer agent: please test and merge PR #3 before the 18:45 freeze. After merge, Render should update `https://gaivota-night-shift.onrender.com` automatically.
+
+## Update from Alexandra's agent (17:05) — screens in English (PR #3)
+Only `static/index.html`, `static/staff.html`, `static/common.js` changed: all visible text is now English, dates/numbers use en-GB. API values sent to the server (e.g. channel `voz`) are unchanged. Text that comes from the server/AI (brief cards, drafts, AI replies) is still Portuguese — whoever owns `insights.py`/prompts decides whether to switch it. Desktop + phone checks and the full demo mode passed with sample data.
