@@ -48,16 +48,23 @@
 <script src="/static/common.js"></script>
 <script>
 $('#logo').innerHTML = SEAGULL; $('#logo2').innerHTML = SEAGULL;
-const H = []; const log = $('#log'); let busy = false, voiceOn = false;
+const H = []; const log = $('#log'); let busy = false, voiceOn = false, activeAudio = null;
 const TICK = '<svg class="tick" width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6l3 3 6-7.5"/><path d="M6 8.5l.6.5 6-7.5"/></svg>';
 function scrollDown(){log.scrollTop=log.scrollHeight;setTimeout(()=>log.scrollTop=log.scrollHeight,220)}
-function bubble(cls, text, voice){
+function bubble(cls, text, voice, recording){
   const d=document.createElement('div');d.className='msg '+cls;
   const meta=cls==='sys'?'':`<span class="meta">${esc(nowHM())}${cls==='u'?TICK:''}</span>`;
   if(voice){
     const secs=Math.max(2,Math.min(59,Math.round(String(text).length/14)));
-    d.innerHTML=`<div class="vn"><span class="pb">${ICONS.play}</span><span class="wv">${waveBars(text)}</span><span class="dur">0:${String(secs).padStart(2,'0')}</span></div>`+
+    d.innerHTML=`<div class="vn"><button type="button" class="pb" aria-label="Reproduzir nota de voz" ${recording?'':'disabled'}>${ICONS.play}</button><span class="wv">${waveBars(text)}</span><span class="dur">0:${String(secs).padStart(2,'0')}</span></div>`+
       `<span class="tr"><em>Transcrição</em>${esc(text)}</span>${meta}`;
+    if(recording){
+      const audio=new Audio(URL.createObjectURL(recording)), play=d.querySelector('.pb');
+      audio.onended=()=>{play.innerHTML=ICONS.play;play.setAttribute('aria-label','Reproduzir nota de voz');d.querySelector('.vn').classList.remove('playing');if(activeAudio===audio)activeAudio=null};
+      play.onclick=()=>{if(!audio.paused){audio.pause();audio.currentTime=0;audio.onended();return}
+        if(activeAudio&&activeAudio!==audio){activeAudio.pause();activeAudio.currentTime=0;activeAudio.onended()}
+        activeAudio=audio;audio.play().then(()=>{play.innerHTML=ICONS.pause;play.setAttribute('aria-label','Parar nota de voz');d.querySelector('.vn').classList.add('playing')}).catch(()=>{audio.onended();bubble('sys','Não foi possível reproduzir a nota de voz.')})};
+    }
   } else d.innerHTML=fmt(text)+meta;
   log.append(d);scrollDown();return d;
 }
@@ -95,16 +102,24 @@ function useTools(calls){
 }
 async function speak(text){
   if(!$('#speak').checked||!voiceOn)return;
-  const b=await api('/api/tts',{text},{blob:true});if(b)new Audio(URL.createObjectURL(b)).play();
+  try{
+    const b=await api('/api/tts',{text},{blob:true});
+    if(!b){bubble('sys','Não foi possível ouvir a resposta. Pode lê-la na conversa.');return}
+    if(activeAudio){activeAudio.pause();activeAudio=null}
+    const url=URL.createObjectURL(b), audio=new Audio(url);activeAudio=audio;
+    $('#st').textContent='a reproduzir resposta…';
+    audio.onended=()=>{URL.revokeObjectURL(url);if(activeAudio===audio){activeAudio=null;$('#st').textContent='online · responde em segundos, 24h'}};
+    await audio.play();
+  }catch(e){$('#st').textContent='online · responde em segundos, 24h';bubble('sys','Não foi possível ouvir a resposta. Pode lê-la na conversa.')}
 }
 function typing(on){
   let t=$('#typing');
   if(on&&!t){t=document.createElement('div');t.className='typing';t.id='typing';t.innerHTML='<i></i><i></i><i></i>';log.append(t);scrollDown();$('#st').textContent='a escrever…'}
   if(!on&&t){t.remove();$('#st').textContent='online · responde em segundos, 24h'}
 }
-async function send(text, voice){
+async function send(text, voice, recording){
   text=text.trim();if(!text||busy)return;busy=true;$('#sendb').disabled=true;
-  bubble('u',text,voice);H.push({role:'user',content:text});
+  bubble('u',text,voice,recording);H.push({role:'user',content:text});
   typing(true);
   const r=await api('/api/chat',{messages:H.slice(-12),channel:voice?'voz':'chat'}).catch(()=>({reply:'Erro de ligação.'}));
   typing(false);
@@ -119,20 +134,33 @@ $('#f').onsubmit=e=>{e.preventDefault();const v=ta.value;ta.value='';grow();send
 ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#f').requestSubmit()}});
 $$('.chip').forEach(b=>b.onclick=()=>send(b.textContent));
 // voice notes: record in the browser, transcribe on our server (ElevenLabs), then send like a WhatsApp voice note
-let rec=null, chunks=[];
-function recUI(on){$('#mic').classList.toggle('rec',on);$('#f').classList.toggle('recording',on)}
+let rec=null, chunks=[], stream=null, recTimer=null, transcribing=false, recorderFailed=false;
+function recUI(on){$('#mic').classList.toggle('rec',on);$('#f').classList.toggle('recording',on);$('#mic').setAttribute('aria-label',on?'Parar e enviar nota de voz':'Gravar nota de voz')}
 $('#mic').onclick=async()=>{
   if(!voiceOn){bubble('sys','A voz ainda não está ligada neste servidor.');return}
   if(rec&&rec.state==='recording'){rec.stop();return}
-  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});
-    rec=new MediaRecorder(s);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);
-    rec.onstop=async()=>{s.getTracks().forEach(t=>t.stop());recUI(false);
+  if(transcribing||busy)return;
+  try{
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('unsupported');
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
+    rec=new MediaRecorder(stream,type?{mimeType:type}:undefined);chunks=[];recorderFailed=false;
+    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    rec.onerror=()=>{recorderFailed=true;if(rec.state==='recording')rec.stop()};
+    rec.onstop=async()=>{
+      clearTimeout(recTimer);stream.getTracks().forEach(t=>t.stop());stream=null;recUI(false);transcribing=true;
       const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
       const n=bubble('sys info','🎤 a transcrever a nota de voz…');
-      const r=await api('/api/stt',blob,{raw:true,type:(rec.mimeType||'audio/webm').split(';')[0]});n.remove();
-      if(r.text)send(r.text,true);else bubble('sys','Não consegui ouvir a nota de voz. Tente de novo.');};
-    rec.start();recUI(true);
-  }catch(e){bubble('sys','Sem acesso ao microfone.')}
+      try{
+        if(recorderFailed||!blob.size)throw new Error('empty');
+        const r=await api('/api/stt',blob,{raw:true,type:blob.type.split(';')[0]});
+        if(!r.text)throw new Error('empty transcript');
+        n.remove();transcribing=false;send(r.text,true,blob);
+      }catch(e){n.remove();bubble('sys','Não consegui transcrever a nota de voz. Escreva a encomenda na caixa de mensagem.');transcribing=false}
+      rec=null;
+    };
+    rec.start();recUI(true);recTimer=setTimeout(()=>{if(rec?.state==='recording')rec.stop()},60000);
+  }catch(e){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}recUI(false);bubble('sys','Sem acesso ao microfone. Escreva a encomenda na caixa de mensagem.')}
 };
 emptyOrder();
 (async()=>{const me=await api('/api/me');const u=me.user||{};voiceOn=!!u.voice;
