@@ -3,7 +3,7 @@ services:
   - type: web
     name: gaivota-night-shift
     runtime: python
-    plan: starter            # paid: a free instance sleeps after 15 min (bad for the Break)
+    plan: free               # team choice: no cost. Free sleeps after 15 min idle -> keep awake with UptimeRobot pinging /health every 5 min
     branch: main             # deploy only what the reviewer merged
     autoDeploy: true
     buildCommand: "true"     # standard library only, nothing to install
