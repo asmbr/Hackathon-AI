@@ -27,8 +27,10 @@
       <button class="tab" data-t="inv"><span class="tn">04</span>Invoices</button>
       <button class="tab" data-t="risk"><span class="tn">05</span>Customers at risk</button>
       <button class="tab" data-t="ask"><span class="tn">06</span>Internal assistant</button>
-      <button class="tab" data-t="shield"><span class="tn">07</span>Shield</button>
+      <button class="tab" data-t="route"><span class="tn">07</span>Deliveries</button>
+      <button class="tab" data-t="shield"><span class="tn">08</span>Shield</button>
     </div>
+    <button class="sndbtn" id="snd" type="button" aria-pressed="true">🔈 Sounds on</button>
     <div class="nav-foot"><b>Night Shift active</b>Next Morning Brief<br>tomorrow at 07:00</div>
   </nav>
   <div class="pane">
@@ -44,7 +46,7 @@
           <div class="ns"><b class="num" id="hs1">–</b><span>messages read</span></div>
           <div class="ns"><b class="num" id="hs2">–</b><span>voice notes</span></div>
           <div class="ns"><b class="num" id="hs3">–</b><span>questions to customers</span></div>
-          <div class="ns"><b class="num">0</b><span>pessoas acordadas</span></div>
+          <div class="ns"><b class="num">0</b><span>people woken up</span></div>
         </div>
       </section>
       <div class="big3">
@@ -75,6 +77,11 @@
     <div class="panel" id="p-risk" style="display:none">
       <div class="ph"><div><h2>Customers at risk</h2><p>Big customers whose purchases dropped over 50% (first 4 weeks vs last 4). Nobody calls to say they’re leaving: they just order less.</p></div></div>
       <div class="tw"><table class="t" id="risk"></table></div></div>
+    <div class="panel" id="p-route" style="display:none">
+      <div class="ph"><div><h2>Tomorrow’s deliveries</h2><p>Every approved order, in driving order from the depot. The van leaves at 07:30.</p></div></div>
+      <div class="rmap"><div class="mapc"><svg id="rsvg" viewBox="0 0 600 400" role="img" aria-label="Map of Lisbon with the delivery route"></svg><span class="mapnote">Positions show the delivery area, not the exact address.</span></div>
+      <div class="rlist"><div class="rsum" id="rsum"></div><ol id="rstops"></ol></div></div>
+    </div>
     <div class="panel" id="p-shield" style="display:none">
       <div class="ph"><div><h2>🛡 Shield</h2><p>The assistant talks to anyone on the internet, so we attack it first: 40 automatic attacks run before every code change.</p></div></div>
       <div class="shg" id="shg"></div>
@@ -98,7 +105,7 @@
 
 <div id="replay"><button class="x" id="rx" aria-label="Fechar">✕</button>
   <div class="rh"><div><div class="clock" id="rclock">21:00</div><div class="sub">Night Shift · Gaivota works while Lisbon sleeps</div><div class="moon" id="rmoon"></div></div>
-  <div class="cnt"><div><b id="rc1">0</b><span>messages</span></div><div><b id="rc2">0</b><span>voice notes</span></div><div><b id="rc3" style="color:#5bd68a">0</b><span>ready</span></div><div><b id="rc4" style="color:#f3c14b">0</b><span>precisam de si</span></div><div><b>0</b><span>chamadas perdidas</span></div></div></div>
+  <div class="cnt"><div><b id="rc1">0</b><span>messages</span></div><div><b id="rc2">0</b><span>voice notes</span></div><div><b id="rc3" style="color:#5bd68a">0</b><span>ready</span></div><div><b id="rc4" style="color:#f3c14b">0</b><span>need you</span></div><div><b>0</b><span>missed calls</span></div></div></div>
   <div class="feed" id="rfeed"></div>
   <div class="end" id="rend"><div class="sun"></div><h1>07:00 · Good morning, Helena.</h1><p class="sub" id="rendt"></p><button class="bigbtn" id="rgo">Open the Morning Brief</button></div>
 </div>
@@ -122,8 +129,8 @@ $('#lf').onsubmit=async e=>{e.preventDefault();
   if(r.ok)boot();else $('#le').textContent=r.error||'Error';};
 $('#out').onclick=async e=>{e.preventDefault();await api('/api/logout',{});location.href='/'};
 function goTab(k){$$('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===k));
-  ['brief','night','live','inv','risk','ask','shield'].forEach(p=>$('#p-'+p).style.display=p===k?'':'none');
-  if(k==='brief')loadBrief();window.scrollTo(0,0)}
+  ['brief','night','live','inv','risk','ask','route','shield'].forEach(p=>$('#p-'+p).style.display=p===k?'':'none');
+  if(k==='brief')loadBrief();if(k==='route')renderRoute();window.scrollTo(0,0)}
 $$('.tab').forEach(t=>t.onclick=()=>goTab(t.dataset.t));
 $('#toNight').onclick=()=>goTab('night');
 
@@ -133,7 +140,7 @@ async function refresh(){
   INBOX=inb;MET=m;renderQueue();renderLive();renderMetrics(m);renderNumbers();if(SEL)show(SEL);
   const pr=m.prepare||{};const parsed=INBOX.queue.filter(x=>x.card).length;
   $('#pbar').style.width=(100*parsed/Math.max(1,INBOX.queue.length))+'%';
-  $('#pst').textContent=pr.running?`A processar… ${parsed}/${INBOX.queue.length}`:`${parsed}/${INBOX.queue.length} processadas`;
+  $('#pst').textContent=pr.running?`Processing… ${parsed}/${INBOX.queue.length}`:`${parsed}/${INBOX.queue.length} processed`;
   if(!refresh.once){refresh.once=1;loadBrief();loadInv()}
 }
 function renderNumbers(){
@@ -209,7 +216,7 @@ async function loadBrief(){
   $('#bdate').textContent='Morning Brief · '+(isNaN(dt)?esc(b.date):dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}));
   $('#hello').textContent='Good morning, Helena.';
   const open=b.items.filter(i=>i.action&&!i.action.do.startsWith('tab:')&&!DONE[i.action.do]).length;
-  $('#dcount').textContent=open?`${open} waiting for one click`:'All decided ✓';
+  $('#dcount').textContent=open?`${open} waiting for one click`:'All decided ✓ · enjoy your coffee';
   const tot=b.items.filter(i=>i.action&&!i.action.do.startsWith('tab:')).length;
   $('#dbar').style.width=(tot?100*(tot-open)/tot:0)+'%';
   $('#brief').innerHTML=b.items.map((i,k)=>{const a=i.action, r=a&&DONE[a.do];
@@ -220,22 +227,22 @@ async function loadBrief(){
       ${r?draftView(a.do,r):''}<div class="act">${btn}</div></div>`}).join('');
   $$('#brief [data-do]').forEach(btn=>btn.onclick=async()=>{
     const d=btn.dataset.do;if(d.startsWith('tab:')){goTab(d.slice(4));return}
-    btn.disabled=true;btn.textContent='A tratar…';const r=await api('/api/staff/action',{do:d});
-    DONE[d]=r;if(d==='approve_green')await refresh();loadBrief();});
-  $$('#brief [data-copy]').forEach(b=>b.onclick=()=>{const t=b.closest('.mail').querySelector('.mb').textContent;navigator.clipboard&&navigator.clipboard.writeText(t);b.textContent='Copiado ✓'});
+    const greens=INBOX.queue.filter(x=>x.card&&x.card.status==='green'&&x.state!=='approved').length;btn.disabled=true;btn.textContent='Working…';const r=await api('/api/staff/action',{do:d});
+    DONE[d]=r;if(d==='approve_green'){await refresh();const n=greens;celebrate(`All ${n} orders approved. Good morning ☀️`,'They’re on their way to the warehouse. Route ready in Deliveries.')}else chime();loadBrief();});
+  $$('#brief [data-copy]').forEach(b=>b.onclick=()=>{const t=b.closest('.mail').querySelector('.mb').textContent;navigator.clipboard&&navigator.clipboard.writeText(t);b.textContent='Copied ✓'});
 }
 async function loadInv(){
   const g=await api('/api/staff/invoices');if(!g.overbilling)return;INV=g;renderNumbers();renderAcc(MET&&MET.eval);
   const o=g.overbilling[0];
   $('#inv').innerHTML=`<div class="ph"><div><h2>Supplier invoices</h2><p>Every line of every invoice checked against the current contract. Today the team checks 1 in 20.</p></div></div>
     <div class="inv4">
-      <div class="big"><div class="l">Invoices checked</div><div class="v num" style="font-size:32px">${esc(eur(g.invoices_checked))}</div><div class="n"><span class="strike">${esc(g.baseline_checked_pct)}%</span> → <b>${esc(g.checked_pct)}%</b> das faturas</div></div>
+      <div class="big"><div class="l">Invoices checked</div><div class="v num" style="font-size:32px">${esc(eur(g.invoices_checked))}</div><div class="n"><span class="strike">${esc(g.baseline_checked_pct)}%</span> → <b>${esc(g.checked_pct)}%</b> of invoices</div></div>
       <div class="big r"><div class="l">Above contract (sample)</div><div class="v num" style="font-size:32px">${esc(eur(o?o.sample_eur:0))} €</div><div class="n">${o?esc(o.lines_over)+' lines · '+esc(o.supplier):''}</div></div>
       <div class="big r"><div class="l">Yearly estimate</div><div class="v num" style="font-size:32px">≈ ${esc(eur(o?o.year_eur_est:0))} €</div><div class="n">overbilled per year</div></div>
       <div class="big r"><div class="l">Paid twice</div><div class="v num" style="font-size:32px">${esc(g.duplicates.length)}</div><div class="n">${esc(eur(g.duplicate_eur_sample))} € in sample · ≈ ${esc(eur(g.duplicate_eur_year_est))} €/year</div></div></div>
     <h3 class="sub">Suppliers billing above contract</h3>
     <div class="tw"><table class="t"><thead><tr><th>Supplier</th><th>Lines above contract</th><th class="r">Average</th><th>Since</th><th class="r">Sample</th><th class="r">Per year</th><th></th></tr></thead><tbody>
-    ${g.overbilling.map(x=>`<tr><td><b>${esc(x.supplier)}</b><br><span class="muted">${esc(x.category)}</span></td><td><span class="bar2"><i style="width:${Math.max(0,Math.min(100,Number(x.share_pct)||0))}%"></i></span>${esc(x.lines_over)} / ${esc(x.lines_total)}</td><td class="r"><span class="over">+${esc(x.avg_over_pct)}%</span></td><td>${esc(x.since)}</td><td class="r">${esc(eur(x.sample_eur))} €</td><td class="r red">≈ ${esc(eur(x.year_eur_est))} €</td><td class="r"><button class="btn p" data-sup="${esc(x.supplier_id)}">Reclamar</button></td></tr>`).join('')}</tbody></table></div><div id="dd"></div>
+    ${g.overbilling.map(x=>`<tr><td><b>${esc(x.supplier)}</b><br><span class="muted">${esc(x.category)}</span></td><td><span class="bar2"><i style="width:${Math.max(0,Math.min(100,Number(x.share_pct)||0))}%"></i></span>${esc(x.lines_over)} / ${esc(x.lines_total)}</td><td class="r"><span class="over">+${esc(x.avg_over_pct)}%</span></td><td>${esc(x.since)}</td><td class="r">${esc(eur(x.sample_eur))} €</td><td class="r red">≈ ${esc(eur(x.year_eur_est))} €</td><td class="r"><button class="btn p" data-sup="${esc(x.supplier_id)}">Dispute</button></td></tr>`).join('')}</tbody></table></div><div id="dd"></div>
     <h3 class="sub">Line-by-line examples</h3>
     <div class="tw"><table class="t"><thead><tr><th>Invoice</th><th>Date</th><th>Product</th><th class="r">Qty</th><th class="r">Contract</th><th class="r">Billed</th><th class="r">Difference</th></tr></thead><tbody>
     ${g.examples.map(l=>`<tr><td class="mono">${esc(l.invoice_no)}</td><td>${esc(l.date)}</td><td>${esc(l.product)}</td><td class="r">${esc(l.qty)}</td><td class="r">${esc(Number(l.contract).toFixed(3))} €</td><td class="r red">${esc(Number(l.invoiced).toFixed(3))} €</td><td class="r"><span class="over">+${esc(l.over_pct)}% · ${esc(Number(l.over_eur).toFixed(2))} €</span></td></tr>`).join('')}</tbody></table></div>
@@ -244,7 +251,7 @@ async function loadInv(){
     ${g.duplicates.map(d=>`<tr><td><b>${esc(d.supplier)}</b></td><td class="mono">${d.numbers.map(esc).join('<br>')}</td><td>${d.dates.map(esc).join('<br>')}</td><td class="r red">${esc(eur(d.total_eur))} €</td></tr>`).join('')}</tbody></table></div>
     <p class="muted">${esc(g.scaling_note)}</p>`;
   $$('#inv [data-sup]').forEach(b=>b.onclick=async()=>{b.disabled=true;const d='dispute:'+b.dataset.sup;const r=await api('/api/staff/action',{do:d});DONE[d]=r;
-    $('#dd').innerHTML=`<div class="card"><div class="row" style="margin-bottom:8px"><span class="doneb status green">✓ ${esc(r.text||r.error||'')}</span></div>${draftView(d,r)}</div>`;b.textContent='✓ Enviada';});
+    $('#dd').innerHTML=`<div class="card"><div class="row" style="margin-bottom:8px"><span class="doneb status green">✓ ${esc(r.text||r.error||'')}</span></div>${draftView(d,r)}</div>`;b.textContent='✓ Sent';});
 }
 // replay of last night, from the cards the Night Shift already produced
 async function replay(){
@@ -262,12 +269,12 @@ async function replay(){
       const st=it.card?it.card.status:'';if(st==='green')c[2]++;else c[3]++;
       const d=document.createElement('div');d.className='rc '+(st||'');
       d.innerHTML=`<b><span class="lamp ${esc(st)}"></span>${esc(it.time)} · ${esc(it.customer)} <span style="opacity:.6;margin-left:auto;font-weight:500">${esc(CH[it.channel]||'')}</span></b><p>${esc(it.text)}</p>`+
-        (it.card?`<div class="ln">${st==='green'?'✓ ':''}${esc(it.card.lines.slice(0,3).map(l=>(l.qty??'?')+' '+l.unit+' '+l.name).join(' · '))}${it.card.lines.length>3?' …':''}</div>`:'<div class="ln" style="color:#f3c14b">por processar</div>');
-      $('#rfeed').prepend(d);while($('#rfeed').children.length>15)$('#rfeed').lastChild.remove();
+        (it.card?`<div class="ln">${st==='green'?'✓ ':''}${esc(it.card.lines.slice(0,3).map(l=>(l.qty??'?')+' '+l.unit+' '+l.name).join(' · '))}${it.card.lines.length>3?' …':''}</div>`:'<div class="ln" style="color:#f3c14b">not processed yet</div>');
+      $('#rfeed').prepend(d);if(st==='green')tick();while($('#rfeed').children.length>15)$('#rfeed').lastChild.remove();
       ['rc1','rc2','rc3','rc4'].forEach((k,j)=>$('#'+k).textContent=c[j]);}
-    if(p<1)requestAnimationFrame(frame);else{$('#rclock').textContent='07:00';$('#rfeed').style.display='none';$('#rend').style.display='block';
+    if(p<1)requestAnimationFrame(frame);else{success();$('#rclock').textContent='07:00';$('#rfeed').style.display='none';$('#rend').style.display='block';
       const o=(gi.overbilling||[])[0];
-      $('#rendt').innerHTML=`Overnight, <b>${c[0]}</b> orders arrived (${c[1]} voice notes). <b>${c[2]}</b> are ready to approve, <b>${c[3]}</b> need you. Nenhuma chamada perdida.`+
+      $('#rendt').innerHTML=`Overnight, <b>${c[0]}</b> orders arrived (${c[1]} voice notes). <b>${c[2]}</b> are ready to approve, <b>${c[3]}</b> need you. No missed calls.`+
         (o?`<br><br>It also checked <b>${esc(eur(gi.invoices_checked))}</b> supplier invoices: <b>≈ ${esc(eur(o.year_eur_est))} €/year</b> billed above contract and <b>${esc(gi.duplicates.length)}</b> invoices paid twice.`:'');}
   }
   requestAnimationFrame(frame);
@@ -279,20 +286,21 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#replay').style.d
 $('#prep').onclick=async()=>{await api('/api/staff/prepare',{});refresh()};
 function lampOf(it){return it.card?it.card.status:''}
 function renderQueue(){
+  if(!INBOX.queue.length){$('#ql').innerHTML='<div class="oempty"><div class="ill">🌙</div><b>A quiet night.</b><p>No messages came in yet. New orders appear here as they arrive.</p></div>';return}
   $('#ql').innerHTML=INBOX.queue.map(it=>`<div class="item ${SEL===it.id?'sel':''}" data-id="${esc(it.id)}">
     <span class="lamp ${esc(lampOf(it))}"></span><div class="t"><b>${esc(it.customer)}</b><span>${esc(it.text)}</span></div>
     <span class="ch">${esc(CH[it.channel]||it.channel)}<br>${esc(it.time)}${it.state==='approved'?' <span class="ok">✓</span>':''}</span></div>`).join('');
   $$('#ql .item').forEach(d=>d.onclick=async()=>{await show(d.dataset.id);if(matchMedia('(max-width:760px)').matches)$('#qd').scrollIntoView({block:'start'})});
 }
 function lineTable(lines){return '<div class="tw" style="margin:12px 0"><table class="t"><thead><tr><th class="r">Qty</th><th>Unit</th><th>Product</th><th>SKU</th></tr></thead><tbody>'+lines.map(l=>
-  `<tr><td class="r"><b>${l.qty==null?'<span class="tag ask">?</span>':esc(l.qty)}</b></td><td>${esc(l.unit)}</td><td>${esc(l.name)}${l.source==='costume'?'<span class="tag cost">costume</span>':''}${l.variant==='como habitualmente'?'<span class="tag cost">como habitualmente</span>':''}${l.qty==null?'<span class="tag ask">falta quantidade</span>':''}</td><td class="mono muted">${esc(l.sku)}</td></tr>`).join('')+'</tbody></table></div>'}
+  `<tr><td class="r"><b>${l.qty==null?'<span class="tag ask">?</span>':esc(l.qty)}</b></td><td>${esc(l.unit)}</td><td>${esc(l.name)}${l.source==='costume'?'<span class="tag cost">the usual</span>':''}${l.variant==='como habitualmente'?'<span class="tag cost">as usual</span>':''}${l.qty==null?'<span class="tag ask">quantity missing</span>':''}</td><td class="mono muted">${esc(l.sku)}</td></tr>`).join('')+'</tbody></table></div>'}
 const STXT={green:'Ready to approve',yellow:'Needs confirming with customer',red:'Needs a human'};
 async function show(id){
   SEL=id;renderQueue();const it=INBOX.queue.find(x=>x.id===id);if(!it)return;
   let h=`<div class="row"><b style="font-size:18px">${esc(it.customer)}</b><span class="muted">${esc(it.customer_id)} · ${esc(CH[it.channel]||it.channel)} · ${esc(it.received)}</span></div><div class="raw">${esc(it.text)}</div>`;
   if(!it.card){h+='<button class="btn p" id="one">Process with AI</button>';$('#qd').innerHTML=h;$('#one').onclick=()=>parse([id]);return}
   const c=it.card;
-  h+=`<div class="row"><span class="status ${esc(c.status)}">${esc(STXT[c.status]||c.status)}</span>${c.uses_usual_order?`<span class="tag cost">o costume: ${esc(c.usual_basis)}</span>`:''}</div>`;
+  h+=`<div class="row"><span class="status ${esc(c.status)}">${esc(STXT[c.status]||c.status)}</span>${c.uses_usual_order?`<span class="tag cost">the usual: ${esc(c.usual_basis)}</span>`:''}</div>`;
   if(c.alert)h+=`<div class="alert">⚠️ ${esc(c.alert)}</div>`;
   h+=lineTable(c.lines);
   if(c.questions.length)h+=`<div class="note"><b>Automatic question to the customer:</b><br>${c.questions.map(esc).join('<br>')}</div>`;
@@ -302,12 +310,13 @@ async function show(id){
   if($('#ap')){$('#ap').onclick=()=>decide(id,'approve');$('#rj').onclick=()=>decide(id,'reject')}
 }
 async function parse(ids){
-  $('#pst').textContent='A processar '+ids.length+'…';$('#pall').disabled=true;
+  $('#pst').textContent='Processing '+ids.length+'…';$('#pall').disabled=true;
   const r=await api('/api/staff/parse',{ids});$('#pall').disabled=false;
   $('#pst').textContent=r._status===200?'':'Error: '+(r.error||r._status);await refresh();
 }
 $('#pall').onclick=()=>parse(INBOX.queue.filter(x=>!x.card).slice(0,10).map(x=>x.id));
-async function decide(id,action){await api('/api/staff/decide',{id,action});await refresh()}
+async function decide(id,action){await api('/api/staff/decide',{id,action});if(action==='approve')chime();await refresh();
+  const left=INBOX.queue.filter(x=>x.card&&x.card.status==='green'&&x.state!=='approved').length;if(action==='approve'&&!left)celebrate('Every green order is approved ☀️','Nothing left waiting from tonight.')}
 function renderLive(){
   const L=INBOX.live||[];const nw=L.filter(i=>i.state==='new').length;$('#lc').innerHTML=nw?`<span class="cnt">${esc(nw)}</span>`:'';
   if(!L.length){$('#live').innerHTML='<div class="card oempty"><div class="ill">'+ICONS.orders+'</div><b>Nothing yet this morning.</b><p>Orders and complaints made in the customer assistant show up here in real time.</p></div>';return}
@@ -328,6 +337,45 @@ $('#sf').onsubmit=async e=>{e.preventDefault();const t=$('#si').value.trim();if(
 (()=>{const d=document.createElement('div');d.className='msg a';d.textContent='Good morning! Ask me about the team, routes, customers or last night’s orders.';$('#slog').append(d)})();
 $('#si').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#sf').requestSubmit()}});
 setInterval(()=>{if($('#app').style.display!=='none'&&$('#replay').style.display!=='flex')refresh()},8000);
+// ---- sounds (WebAudio, no files; only after a click) ----
+let SOUND=localStorage.getItem('ns_sound')!=='off',AC=null;
+function tone(freqs,dur=.18,vol=.06){if(!SOUND)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;
+  freqs.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;const st=t+i*.09;
+    g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(vol,st+.015);g.gain.exponentialRampToValueAtTime(.0001,st+dur);o.connect(g).connect(AC.destination);o.start(st);o.stop(st+dur+.02)})}catch(e){}}
+const chime=()=>tone([660,880]),success=()=>tone([523,659,784,1047],.5,.07),tick=()=>tone([1200],.06,.02);
+function syncSnd(){$('#snd').textContent=SOUND?'🔈 Sounds on':'🔇 Sounds off';$('#snd').setAttribute('aria-pressed',String(SOUND))}
+$('#snd').onclick=()=>{SOUND=!SOUND;localStorage.setItem('ns_sound',SOUND?'on':'off');syncSnd();chime()};syncSnd();
+// ---- friendly success message ----
+function celebrate(title,sub){success();const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');
+  t.innerHTML=`<div class="tsun">☀️</div><div><b>${esc(title)}</b><span>${esc(sub||'')}</span></div>`;
+  for(let i=0;i<14;i++){const c=document.createElement('i');c.className='cf';c.style.left=(8+Math.random()*84)+'%';c.style.animationDelay=(Math.random()*.4)+'s';c.style.background=['#f3c14b','#5bd68a','#6cc3e0','#fff'][i%4];t.append(c)}
+  document.body.append(t);setTimeout(()=>t.classList.add('out'),3800);setTimeout(()=>t.remove(),4400)}
+// ---- delivery route (illustrative Lisbon map, no external map service) ----
+const ZONES=[['Belém',70,250],['Alcântara',150,232],['Campo de Ourique',205,170],['Estrela',240,215],['Bairro Alto',300,215],['Chiado',322,240],['Baixa',350,250],['Alfama',395,240],['Graça',400,195],['Príncipe Real',285,180],['Avenidas Novas',300,120],['Alvalade',340,70],['Areeiro',380,105],['Arroios',365,160],['Parque das Nações',520,95]];
+const DEPOT={name:'Depot',x:460,y:40};
+function jit(id,k){let h=k*2654435761>>>0;for(const ch of String(id))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return h}
+function zoneOf(id){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;return ZONES[h%ZONES.length]}
+function renderRoute(){
+  const seen={},stops=[];
+  INBOX.queue.filter(x=>x.card&&(x.state==='approved'||x.card.status==='green')).forEach(x=>{if(seen[x.customer_id])return;seen[x.customer_id]=1;
+    const z=zoneOf(x.customer_id);stops.push({name:x.customer,zone:z[0],x:z[1]+(jit(x.customer_id,1)%29-14),y:z[2]+(jit(x.customer_id,7)%23-11),lines:x.card.lines.length,ok:x.state==='approved'})});
+  // nearest-neighbour from the depot
+  const order=[];let cur=DEPOT,left=stops.slice();
+  while(left.length){left.sort((a,b)=>Math.hypot(a.x-cur.x,a.y-cur.y)-Math.hypot(b.x-cur.x,b.y-cur.y));cur=left.shift();order.push(cur)}
+  const pts=[DEPOT,...order].map(p=>p.x+','+p.y).join(' ');
+  const river='M0 300 C80 275 160 268 250 275 S420 290 480 255 S560 170 600 150 L600 400 L0 400Z';
+  $('#rsvg').innerHTML=`<defs><linearGradient id="rv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4670"/><stop offset="1" stop-color="#0b1f33"/></linearGradient></defs>
+    <rect width="600" height="400" fill="#f4efe6"/><g stroke="#e4dccd" stroke-width="1">${Array.from({length:12},(_,i)=>`<path d="M${i*55} 0 L${i*55-40} 300"/>`).join('')}${Array.from({length:6},(_,i)=>`<path d="M0 ${i*55} L600 ${i*55-20}"/>`).join('')}</g>
+    <path d="${river}" fill="url(#rv)"/><text x="120" y="345" class="rvt">Rio Tejo</text>
+    ${ZONES.map(z=>`<text x="${z[1]}" y="${z[2]-12}" class="zt">${esc(z[0])}</text>`).join('')}
+    ${order.length?`<polyline points="${pts}" class="rline"/>`:''}
+    <g class="depot"><rect x="${DEPOT.x-16}" y="${DEPOT.y-12}" width="32" height="24" rx="6"/><text x="${DEPOT.x}" y="${DEPOT.y+4}">🚚</text></g>
+    ${order.map((p,i)=>`<g class="stop" style="animation-delay:${.15+i*.06}s"><circle cx="${p.x}" cy="${p.y}" r="11"/><text x="${p.x}" y="${p.y+4}">${i+1}</text></g>`).join('')}`;
+  let t=7*60+30;const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  $('#rstops').innerHTML=order.length?order.map((p,i)=>{t+=i?14:20;return `<li><span class="sn">${i+1}</span><div><b>${esc(p.name)}</b><span>${esc(p.zone)} · ${esc(p.lines)} products${p.ok?' · ✓ approved':''}</span></div><time>${hm(t)}</time></li>`}).join(''):'';
+  $('#rsum').innerHTML=order.length?`<b>${order.length} stops</b><span>Van leaves 07:30 · back ≈ ${hm(t+25)}</span>`:
+    '<div class="oempty"><div class="ill">🚚</div><b>No deliveries yet.</b><p>Approve tonight’s green orders and the route builds itself here.</p></div>';
+}
 boot();
 </script>
 </body></html>

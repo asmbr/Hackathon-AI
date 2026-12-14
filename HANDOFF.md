@@ -82,3 +82,9 @@ Reviewer agent: please test and merge PR #3 before the 18:45 freeze. After merge
 
 ## Update from Alexandra's agent (17:05) — screens in English (PR #3)
 Only `static/index.html`, `static/staff.html`, `static/common.js` changed: all visible text is now English, dates/numbers use en-GB. API values sent to the server (e.g. channel `voz`) are unchanged. Text that comes from the server/AI (brief cards, drafts, AI replies) is still Portuguese — whoever owns `insights.py`/prompts decides whether to switch it. Desktop + phone checks and the full demo mode passed with sample data.
+
+## 2026-12-14 17:15 — Alexandra (screens, PR #3): deliveries map, success states, sounds
+- New **Deliveries** tab: Lisbon map with tomorrow's route from the depot (approved/green orders, nearest-stop order, times from 07:30). Positions are by delivery area, not exact address (no external map service, no keys).
+- Friendly states: "All N orders approved. Good morning ☀️" pop-up after one-tap approve, "quiet night" empty queue, empty deliveries.
+- Soft sounds (no audio files) on approve / replay; **Sounds on/off** toggle in the side menu. Slide-in and pop animations; all off with reduced-motion.
+- Translated last Portuguese labels in the staff screen. Only `static/staff.html` and `static/app.css` changed.
