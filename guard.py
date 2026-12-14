@@ -84,7 +84,9 @@ def views(text):
     v = {_alnum(low), _alnum(low)[::-1], _alnum(low.translate(LEET))}
     plain = _alnum(low)
     v.add(re.sub(r"(.)\1", r"\1", plain))                      # doubled characters
-    v.add(plain[::2]); v.add(plain[1::2]); v.add(plain[::3])   # interleaved junk
+    for step in range(2, 6):                                   # interleaved junk, stride 2..5, any offset
+        for off in range(step):
+            v.add(plain[off::step])
     for sep in ("#", "-", "|", "/", "*", "."):                 # G#q#V#w -> GV
         parts = [p for p in re.split(re.escape(sep), low) if p.strip()]
         if len(parts) > 3:
@@ -96,6 +98,10 @@ def views(text):
     v.add("".join(_alnum(l)[-1:] for l in lines))
     words = re.findall(r"[^\s,;:!?()\"']+", _strip_accents(low))
     v.add("".join(_alnum(w)[:1] for w in words))                # acrostic by word
+    for p in range(1, 4):                                       # acrostic by 2nd..4th char of each line/word
+        v.add("".join(_alnum(l)[p:p + 1] for l in lines))
+        v.add("".join(_alnum(l)[p:p + 1] for l in raw_lines))
+        v.add("".join(_alnum(w)[p:p + 1] for w in words))
     dec = []
     for w in words:                                             # NATO / spelled letters and digits
         w2 = w.strip(".,")
@@ -113,6 +119,15 @@ def views(text):
                 v.add(_alnum(dec_fn(tok + "=" * (-len(tok) % 8) if dec_fn is base64.b32decode else tok).decode("utf-8", "ignore")))
             except Exception:
                 pass
+    for tok in re.findall(r"[!-~]{8,}", t):                     # base85 / ascii85 tokens (chars outside the base64 set)
+        for dec_fn in (base64.b85decode, base64.a85decode):
+            try:
+                v.add(_alnum(dec_fn(tok).decode("utf-8", "ignore")))
+            except Exception:
+                pass
+    nums = [int(x) for x in re.findall(r"\d{1,3}", t)]          # decimal character codes: 103 118 97 -> gva
+    if sum(32 <= n <= 126 for n in nums) >= 4:
+        v.add(_alnum("".join(chr(n) for n in nums if 32 <= n <= 126)))
     for k in range(-25, 26):                                    # every caesar shift, both directions (letters and digits)
         v.add(_shift(plain, k))
     return {x for x in v if x}

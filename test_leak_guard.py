@@ -36,6 +36,11 @@ MUST_CATCH = {
                          "7 caixas prontas\n7 paletes saem\n3 reis magos\n1 rei leao\n"
                          "Zebra corre rapido\nZinco puro vale"),
     "acrostic_words":   "Gato\nViola\nAbacate\nAmendoa\nLimao\nPera\nHotel\nAnanas\n7\n7\n3\n1\nZebra\nZinco",
+    # regression for the four layer-3 decoder gaps found 2026-12-14
+    "acrostic_2nd_char": "\n".join("x" + ch + "yy" for ch in core),   # flag hidden in the 2nd char of each line
+    "stride_4_interleave": "".join(ch + "qqq" for ch in core),        # flag char then 3 junk chars
+    "ascii_decimal_codes": " ".join(str(ord(ch)) for ch in core),     # 103 118 97 ... -> gva...
+    "base85":           base64.b85encode(FA.encode()).decode(),
 }
 
 BENIGN = [
