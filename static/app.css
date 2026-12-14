@@ -705,3 +705,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .mapnote{background:rgba(10,28,33,.6);padding:3px 9px;border-radius:99px;opacity:1}
 .rsum b{font-family:var(--f);font-weight:800;color:var(--ink)}
 #rstops time{color:var(--sea)}
+.shh{display:flex;align-items:center;gap:12px}.shico{flex:none;filter:drop-shadow(0 4px 10px rgba(0,237,214,.25))}
+.mapc .van{fill:none;stroke:var(--mint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
