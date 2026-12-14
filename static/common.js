@@ -11,9 +11,9 @@ async function api(path, body, opts={}){
   j._status = r.status; return j;
 }
 // brand mark: a seagull over the Tejo, inline SVG (no external assets)
-const SEAGULL = '<svg class="mark" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#1d4670"/><circle cx="30" cy="10.5" r="3" fill="#f3c14b"/><path d="M7 20.5c4-6.2 9-6.6 13-.6 4-6 9-5.6 13 .6-4.4-3-8.6-2.4-13 3.2-4.4-5.6-8.6-6.2-13-3.2z" fill="#fff"/><path d="M8 30c2-2 4-2 6 0s4 2 6 0 4-2 6 0 4 2 6 0" stroke="#6cc3e0" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
+const SEAGULL = '<svg class="mark" width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="gvg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0f8f81"/><stop offset="1" stop-color="#00edd6"/></linearGradient></defs><path d="M4 25c6-9 12-10 20-2 8-8 14-7 20 2-6-4-12-3-20 6-8-9-14-10-20-6z" fill="url(#gvg)"/><path d="M15 13c3-4 6-4 9-1 3-3 6-3 9 1-3-1.5-6-.8-9 2.6-3-3.4-6-4.1-9-2.6z" fill="currentColor"/><path d="M6 38h36" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 43h24" stroke="#00edd6" stroke-width="2.4" stroke-linecap="round" opacity=".7"/></svg>';
 const nowHM = () => new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
-const eur = n => (Math.round(Number(n)||0)).toLocaleString('pt-PT');
+const eur = n => (Math.round(Number(n)||0)).toLocaleString('en-GB');
 // deterministic waveform bars (a picture of a voice note; heights come from the text, not from audio)
 function waveBars(seed, n=34){
   let h=2166136261; for(const ch of String(seed||'x')){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
