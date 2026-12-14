@@ -51,7 +51,7 @@ function renderOrder(r, sent){
   let h='';
   if(sent){h+=`<div class="ok">✓ Encomenda enviada · ref ${esc(sent.reference)}</div><div class="empty">Entrega no próximo dia útil antes das 10:00.</div>`}
   else{
-    h+='<table>'+lines.map(l=>`<tr><td class="q">${l.qty==null?'?':esc(l.qty)}</td><td class="u">${esc(l.unit)}</td><td>${esc(l.name)}${l.source==='costume'?'<span class="tag cost">costume</span>':''}${l.qty==null?'<span class="tag ask">falta quantidade</span>':''}</td></tr>`).join('')+'</table>';
+    h+='<table>'+lines.map(l=>`<tr><td class="q">${l.qty==null?'?':esc(l.qty)}</td><td class="u">${esc(l.unit)}</td><td>${esc(l.name)}${l.source==='costume'?'<span class="tag cost">costume</span>':''}${l.variant==='como habitualmente'?'<span class="tag cost">como habitualmente</span>':''}${l.qty==null?'<span class="tag ask">falta quantidade</span>':''}</td></tr>`).join('')+'</table>';
     if((r.questions||[]).length)h+='<ul class="q-list">'+r.questions.map(q=>`<li>${esc(q)}</li>`).join('')+'</ul>';
   }
   $('#order').innerHTML=h;

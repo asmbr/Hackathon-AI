@@ -129,6 +129,44 @@ def shortlist(text, customer_id=None, k=40):
                 skus.append(s)
     return skus
 
+
+# ------------------------------------------------------------------ size / variant ("umas natas": which natas?)
+def family(sku):
+    t = toks(PROD[sku]["name"])
+    return t[0] if t else None
+
+FAM = collections.defaultdict(list)
+for p in PRODUCTS:
+    f = family(p["sku"])
+    if f: FAM[f].append(p["sku"])
+
+def _vtoks(s):              # like toks() but keeps "com"/"sem", which tell variants apart
+    return set(t for t in re.findall(r"[a-z0-9]+", norm(s)) if t in ("com", "sem") or t not in STOP and (len(t) >= 3 or re.match(r"\d", t)))
+
+def resolve_variant(sku, said, text, customer_id):
+    """If the words used don't pin down the size/variant, prefer the sibling this customer buys, else ask."""
+    sibs = [s for s in FAM.get(family(sku), []) if s != sku]
+    if not sibs:
+        return sku, None
+    words = set(_fix(t) for t in _vtoks((said or "") + " " + (text or "")))
+    mine = _vtoks(PROD[sku]["name"])
+    said_here = mine & words
+    # only siblings that also contain every word the customer used for this product
+    sibs = [s for s in sibs if said_here <= _vtoks(PROD[s]["name"])]
+    if not sibs:
+        return sku, None
+    distinct = mine - set().union(*(_vtoks(PROD[s]["name"]) for s in sibs))
+    if distinct & words:
+        return sku, None                                  # they said something specific to this variant
+    hist = collections.Counter(r["sku"] for ls in ORDERS_BY_CUSTOMER.get(customer_id, {}).values() for r in ls)
+    bought = [s for s in [sku] + sibs if hist[s]]
+    if bought:
+        best = max(bought, key=lambda s: hist[s])
+        return best, ("como habitualmente" if best != sku or len(bought) > 1 else None)
+    if len(sibs) <= 3:
+        return sku, "Qual prefere: " + " / ".join(PROD[s]["name"] for s in [sku] + sibs) + "?"
+    return sku, None
+
 # ------------------------------------------------------------------ "o costume"
 def usual_basket(customer_id, exclude_order=None):
     """The basket a customer repeats with the same quantities. Returns (lines, basis, confident)."""
@@ -183,20 +221,25 @@ def parse_order(text, customer_id=None, exclude_order=None):
         out = extract_json(raw.get("content"))
     except (ValueError, json.JSONDecodeError):
         out = {"lines": [], "uses_usual_order": False, "unmatched": ["(não consegui ler a mensagem)"]}
-    return finish_parse(out, customer_id, exclude_order)
+    return finish_parse(out, customer_id, exclude_order, text)
 
-def finish_parse(out, customer_id, exclude_order=None):
+def finish_parse(out, customer_id, exclude_order=None, text=""):
     """Validate the model's answer in code and build the order card."""
     lines, seen = [], set()
     for l in out.get("lines") or []:
         sku = str(l.get("sku", "")).strip().upper()
         if sku not in PROD or sku in seen:
             continue
+        variant_note = None
+        if customer_id and text:
+            sku, variant_note = resolve_variant(sku, l.get("said"), text, customer_id)
+            if sku in seen:
+                continue
         qty = _num(l.get("qty"))
         if qty is not None and not (0 < qty <= 5000):
             qty = None
         seen.add(sku)
-        lines.append({"sku": sku, "qty": qty, "source": "mensagem", "said": str(l.get("said", ""))[:80]})
+        lines.append({"sku": sku, "qty": qty, "source": "mensagem", "said": str(l.get("said", ""))[:80], "variant": variant_note})
     usual = bool(out.get("uses_usual_order"))
     basis, usual_ok = None, True
     if usual and customer_id:
@@ -208,6 +251,8 @@ def finish_parse(out, customer_id, exclude_order=None):
     questions = []
     for l in lines:
         p = PROD[l["sku"]]
+        if l.get("variant", "") and l["variant"].startswith("Qual"):
+            questions.append(l["variant"])
         l["name"], l["unit"] = p["name"], p["unit"]
         if l["qty"] is None:
             l["status"] = "ask"
