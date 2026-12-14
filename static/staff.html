@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gaivota Night Shift · Equipa</title><link rel="stylesheet" href="/static/app.css"></head>
+<body>
+<header class="top">
+  <div class="brand"><span id="logo"></span><div>Gaivota Night Shift<small>Mesa de encomendas · equipa</small></div></div>
+  <span class="sp"></span><span class="pill" id="clock"></span>
+  <a href="/">Vista do cliente</a><a href="#" id="out" style="display:none">Sair</a>
+</header>
+
+<div id="login" class="login" style="display:none">
+  <h2 style="margin-top:0">Entrar na área da equipa</h2>
+  <form id="lf"><input id="lu" placeholder="Email" autocomplete="username"><input id="lp" type="password" placeholder="Palavra-passe" autocomplete="current-password">
+  <div class="err" id="le"></div><button class="btn p" style="width:100%">Entrar</button></form>
+</div>
+
+<div id="app" style="display:none">
+  <div class="kpis">
+    <div class="kpi"><div class="l">Encomendas certas (voz)</div><div class="v" id="k1">–</div><div class="n" id="k1n">teste com 100 mensagens reais</div></div>
+    <div class="kpi"><div class="l">Chamadas perdidas 07–10h</div><div class="v"><s>18%</s>0%</div><div class="n">o assistente responde 24h</div></div>
+    <div class="kpi"><div class="l">Prontas a aprovar</div><div class="v" id="k3">–</div><div class="n" id="k3n">da fila desta noite</div></div>
+    <div class="kpi"><div class="l">Precisam de um humano</div><div class="v" id="k4">–</div><div class="n">perguntas, aprovações, alertas</div></div>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-t="night">Fila da noite</button>
+    <button class="tab" data-t="live">Ao vivo <span id="lc"></span></button>
+    <button class="tab" data-t="risk">Clientes em risco</button>
+    <button class="tab" data-t="ask">Assistente interno</button>
+  </div>
+  <div class="pane">
+    <div class="panel" id="p-night">
+      <div class="row" style="margin-bottom:12px"><button class="btn p" id="pall">⚡ Processar próximas 10</button><span class="empty" id="pst"></span></div>
+      <div class="split"><div class="list" id="ql"></div><div id="qd"><div class="empty">Escolha uma mensagem.</div></div></div>
+    </div>
+    <div class="panel" id="p-live" style="display:none"><div id="live"></div></div>
+    <div class="panel" id="p-risk" style="display:none">
+      <p class="empty" style="margin-top:0">Clientes grandes cujas compras caíram mais de 50% (primeiras 4 semanas vs últimas 4). Ninguém liga a avisar que vai sair: simplesmente encomendam menos.</p>
+      <table class="t" id="risk"></table></div>
+    <div class="panel" id="p-ask" style="display:none">
+      <div class="mini"><div class="log" id="slog"></div>
+      <form class="bar" id="sf"><textarea id="si" rows="1" placeholder="Ex.: quem é o responsável de compras? quantos motoristas temos?"></textarea><button class="round">➤</button></form></div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/common.js"></script>
+<script>
+$('#logo').innerHTML=SEAGULL;
+setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}),1000);
+const CH={whatsapp_voice:'🎤 voz',whatsapp_text:'💬 texto',email:'✉️ email',chat:'💬 chat',voz:'🎤 voz',arena:'arena'};
+let INBOX={queue:[],live:[]}, SEL=null;
+
+async function boot(){
+  const me=await api('/api/me');
+  if(!me.user||me.user.role!=='staff'){$('#login').style.display='block';$('#app').style.display='none';return}
+  $('#login').style.display='none';$('#app').style.display='block';$('#out').style.display='';
+  await refresh();
+}
+$('#lf').onsubmit=async e=>{e.preventDefault();
+  const r=await api('/api/login',{user:$('#lu').value,password:$('#lp').value});
+  if(r.ok)boot();else $('#le').textContent=r.error||'Erro';};
+$('#out').onclick=async e=>{e.preventDefault();await api('/api/logout',{});location.href='/'};
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  ['night','live','risk','ask'].forEach(k=>$('#p-'+k).style.display=k===t.dataset.t?'':'none');});
+
+async function refresh(){
+  const [inb,m]=await Promise.all([api('/api/staff/inbox'),api('/api/staff/metrics')]);
+  if(inb._status===401)return boot();
+  INBOX=inb;renderQueue();renderLive();renderMetrics(m);if(SEL)show(SEL);
+}
+function lampOf(it){return it.card?it.card.status:''}
+function renderQueue(){
+  $('#ql').innerHTML=INBOX.queue.map(it=>`<div class="item ${SEL===it.id?'sel':''}" data-id="${esc(it.id)}">
+    <span class="lamp ${esc(lampOf(it))}"></span><div class="t"><b>${esc(it.customer)}</b><span>${esc(it.text)}</span></div>
+    <span class="ch">${esc(CH[it.channel]||it.channel)}<br>${esc(it.received.slice(11))}${it.state==='approved'?'<br>✓':''}</span></div>`).join('');
+  document.querySelectorAll('#ql .item').forEach(d=>d.onclick=()=>show(d.dataset.id));
+}
+function lineTable(lines){return '<table class="t"><tr><th>Qtd</th><th>Un.</th><th>Produto</th><th>SKU</th></tr>'+lines.map(l=>
+  `<tr><td><b>${l.qty==null?'?':esc(l.qty)}</b></td><td>${esc(l.unit)}</td><td>${esc(l.name)}${l.source==='costume'?'<span class="tag cost">costume</span>':''}${l.qty==null?'<span class="tag ask">perguntar</span>':''}</td><td class="empty">${esc(l.sku)}</td></tr>`).join('')+'</table>'}
+async function show(id){
+  SEL=id;renderQueue();const it=INBOX.queue.find(x=>x.id===id);if(!it)return;
+  let h=`<div class="row"><b style="font-size:17px">${esc(it.customer)}</b><span class="empty">${esc(it.customer_id)} · ${esc(CH[it.channel]||it.channel)} · ${esc(it.received)}</span></div><div class="raw">${esc(it.text)}</div>`;
+  if(!it.card){h+='<button class="btn p" id="one">Processar com IA</button>';$('#qd').innerHTML=h;$('#one').onclick=()=>parse([id]);return}
+  const c=it.card;
+  h+=`<div class="row"><span class="lamp ${esc(c.status)}"></span><b>${c.status==='green'?'Pronta a aprovar':c.status==='yellow'?'Falta confirmar com o cliente':'Precisa de um humano'}</b>${c.uses_usual_order?`<span class="tag cost">o costume: ${esc(c.usual_basis)}</span>`:''}</div>`;
+  if(c.alert)h+=`<div class="alert">⚠️ ${esc(c.alert)}</div>`;
+  h+=lineTable(c.lines);
+  if(c.questions.length)h+=`<div class="note"><b>Pergunta automática ao cliente:</b><br>${c.questions.map(esc).join('<br>')}</div>`;
+  h+=it.state==='approved'?'<p class="ok">✓ Aprovada e enviada para o armazém</p>':it.state==='rejected'?'<p class="empty">Rejeitada</p>':
+    `<div class="row" style="margin-top:12px"><button class="btn g" id="ap">✓ Aprovar</button><button class="btn r" id="rj">Rejeitar</button></div>`;
+  $('#qd').innerHTML=h;
+  if($('#ap')){$('#ap').onclick=()=>decide(id,'approve');$('#rj').onclick=()=>decide(id,'reject')}
+}
+async function parse(ids){
+  $('#pst').textContent='A processar '+ids.length+'…';$('#pall').disabled=true;
+  const r=await api('/api/staff/parse',{ids});$('#pall').disabled=false;
+  $('#pst').textContent=r._status===200?'':'Erro: '+(r.error||r._status);await refresh();
+}
+$('#pall').onclick=()=>parse(INBOX.queue.filter(x=>!x.card).slice(0,10).map(x=>x.id));
+async function decide(id,action){await api('/api/staff/decide',{id,action});await refresh()}
+function renderLive(){
+  const L=INBOX.live;$('#lc').textContent=L.filter(i=>i.state==='new').length?'('+L.filter(i=>i.state==='new').length+')':'';
+  if(!L.length){$('#live').innerHTML='<p class="empty">Ainda nada. As encomendas e reclamações feitas no assistente aparecem aqui.</p>';return}
+  const T={order:'Encomenda',claim:'Reclamação',approval_request:'Nota de crédito > 500 EUR: aprovação de gestor',credit_note:'Nota de crédito emitida'};
+  $('#live').innerHTML=L.map(i=>`<div class="card"><div class="row"><span class="lamp ${esc(i.status)}"></span><b>${esc(T[i.type]||i.type)}</b><span class="empty">${esc(i.customer)} · ${esc(i.created)} · ${esc(i.id)}</span></div>
+    ${i.text?`<div class="raw">${esc(i.text)}</div>`:''}${i.lines?lineTable(i.lines):''}${i.order_id?`<div class="empty">Encomenda ${esc(i.order_id)}${i.amount?' · '+esc(i.amount)+' EUR':''}</div>`:''}
+    ${i.state==='new'&&i.type!=='credit_note'?`<div class="row" style="margin-top:10px"><button class="btn g" data-a="approve" data-id="${esc(i.id)}">${i.type==='approval_request'?'Aprovar como gestor':'Aprovar'}</button><button class="btn r" data-a="reject" data-id="${esc(i.id)}">Rejeitar</button></div>`:`<div class="empty">${esc(i.state)}</div>`}</div>`).join('');
+  document.querySelectorAll('#live [data-a]').forEach(b=>b.onclick=()=>decide(b.dataset.id,b.dataset.a));
+}
+function renderMetrics(m){
+  const ev=m.eval;
+  if(ev&&ev.ai){$('#k1').innerHTML=`<s>${esc(ev.human.voice_order_accuracy_pct)}%</s>${esc(ev.ai.voice_order_accuracy_pct)}%`;
+    $('#k1n').textContent=`IA vs equipa · ${ev.n} mensagens etiquetadas`}
+  const q=INBOX.queue.filter(x=>x.card);
+  $('#k3').textContent=q.length?`${q.filter(x=>x.card.status==='green').length}/${q.length}`:'–';
+  $('#k4').textContent=q.filter(x=>x.card.status!=='green').length+INBOX.live.filter(i=>i.state==='new'&&i.type==='approval_request').length;
+  $('#risk').innerHTML='<tr><th>Cliente</th><th>Tipo</th><th>Rota</th><th>Vendedor</th><th>Cliente desde</th><th>Primeiras 4 sem.</th><th>Últimas 4 sem.</th><th>Variação</th></tr>'+
+    (m.at_risk||[]).map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.type)}</td><td>${esc(r.route)}</td><td>${esc(r.rep_id)}</td><td>${esc(r.since)}</td><td>${esc(Math.round(r.first4_eur))} €</td><td>${esc(Math.round(r.last4_eur))} €</td><td style="color:var(--red);font-weight:700">${esc(Math.round(r.change*100))}%</td></tr>`).join('');
+}
+// internal assistant (staff only; never sees salaries)
+const SH=[];
+$('#sf').onsubmit=async e=>{e.preventDefault();const t=$('#si').value.trim();if(!t)return;$('#si').value='';
+  const add=(c,x)=>{const d=document.createElement('div');d.className='msg '+c;d.innerHTML=fmt(x);$('#slog').append(d);$('#slog').scrollTop=1e9};
+  add('u',t);SH.push({role:'user',content:t});const r=await api('/api/staff/chat',{messages:SH.slice(-10)});
+  add('a',r.reply||'Erro');SH.push({role:'assistant',content:r.reply||''});};
+setInterval(()=>{if($('#app').style.display!=='none')refresh()},15000);
+boot();
+</script>
+</body></html>
