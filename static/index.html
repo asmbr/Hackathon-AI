@@ -50,7 +50,7 @@
 $('#logo').innerHTML = SEAGULL; $('#logo2').innerHTML = SEAGULL;
 const H = []; const log = $('#log'); let busy = false, voiceOn = false;
 const TICK = '<svg class="tick" width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6l3 3 6-7.5"/><path d="M6 8.5l.6.5 6-7.5"/></svg>';
-function scrollDown(){log.scrollTop=log.scrollHeight}
+function scrollDown(){log.scrollTop=log.scrollHeight;setTimeout(()=>log.scrollTop=log.scrollHeight,220)}
 function bubble(cls, text, voice){
   const d=document.createElement('div');d.className='msg '+cls;
   const meta=cls==='sys'?'':`<span class="meta">${esc(nowHM())}${cls==='u'?TICK:''}</span>`;
@@ -77,12 +77,15 @@ function renderOrder(r){
   h+='</div>';
   if(qs.length)h+=`<div style="padding:0 20px"><div class="qbox"><div class="eyebrow">Perguntas para si</div><ul>${qs.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></div></div>`;
   h+=`<div class="of"><span><b>${lines.length}</b> linhas${r.uses_usual_order?' · inclui "o costume"':''}</span><span class="sp" style="flex:1"></span><span>Confirme na conversa para enviar</span></div>`;
-  $('#order').innerHTML=h;
+  $('#order').innerHTML=h;mini(h);
 }
+// on phones the order card also appears inside the chat, like a rich WhatsApp message
+function mini(h){const d=document.createElement('div');d.className='msg a ordmini';d.innerHTML=`<div class="card ord">${h}</div>`;log.append(d);scrollDown()}
 function renderSent(r){
   $('#order').innerHTML=`<div class="success"><div class="ck">${ICONS.check.replace(/16/g,'30')}</div>
     <h3>Encomenda enviada</h3><div class="muted">Recebida pela Gaivota às ${esc(nowHM())}</div><span class="ref">ref ${esc(r.reference)}</span>
     <div class="steps"><div><b>✓ Recebida</b>agora</div><div><b>Aprovação</b>às 07:00</div><div><b>Entrega</b>amanhã até às 10:00</div></div></div>`;
+  mini($('#order').innerHTML);
 }
 function useTools(calls){
   for(const c of calls||[]){let r;try{r=JSON.parse(c.result)}catch(e){continue}

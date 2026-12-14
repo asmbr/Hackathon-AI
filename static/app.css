@@ -297,3 +297,20 @@ h3.sub{font-size:16px;margin:24px 0 10px}
   .msg{max-width:88%}
 }
 @media(max-width:520px){.acc{grid-template-columns:1fr}.acc>div{border-left:0;border-top:1px solid var(--line2)}.acc>div:first-child{border-top:0}.inv4{grid-template-columns:1fr}.vt span{display:none}}
+/* ---------- polish pass */
+.dcards{align-items:start}
+.bar textarea{min-height:44px}
+.bar textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand>div{white-space:nowrap}
+.ordmini{display:none}
+.msg.ordmini{padding:0;overflow:hidden;width:92%;max-width:92%;white-space:normal}
+.msg.ordmini .card{margin:0;border:0;box-shadow:none;border-radius:12px}
+.msg.ordmini .oh{padding:12px 14px}.msg.ordmini .ob{padding:2px 14px}.msg.ordmini .of{padding:10px 14px}
+.msg.ordmini .oline.ask{margin:0 -14px;padding-left:14px;padding-right:14px}
+.msg.ordmini .success{padding:18px 14px}
+@media(max-width:860px){
+  .msg.ordmini{display:block}
+  .top a[href="/"]{display:none}
+  .acct .status{display:none}
+  .brand{font-size:16px}
+}
