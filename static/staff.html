@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#14324f">
+<meta name="theme-color" content="#0b1f33">
 <title>Gaivota Night Shift · Equipa</title><link rel="stylesheet" href="/static/app.css"></head>
-<body>
+<body class="staff">
 <header class="top">
   <div class="brand"><span id="logo"></span><div>Gaivota Night Shift<small>Gaivota trabalha enquanto Lisboa dorme</small></div></div>
   <span class="sp"></span><span class="pill"><span class="dot"></span><span id="clock"></span></span>
@@ -18,15 +18,19 @@
 </div>
 
 <div id="app" style="display:none">
-  <nav class="nav"><div class="tabs">
-    <button class="tab on" data-t="brief">Morning Brief</button>
-    <button class="tab" data-t="night">Fila da noite</button>
-    <button class="tab" data-t="live">Ao vivo <span id="lc"></span></button>
-    <button class="tab" data-t="inv">Faturas</button>
-    <button class="tab" data-t="risk">Clientes em risco</button>
-    <button class="tab" data-t="ask">Assistente interno</button>
-    <button class="tab" data-t="shield">🛡 Escudo</button>
-  </div></nav>
+  <nav class="nav" aria-label="Áreas do Night Shift">
+    <div class="nav-intro"><div class="eyebrow">Centro de operações</div><p>Da última encomenda da noite à primeira entrega da manhã.</p></div>
+    <div class="tabs">
+      <button class="tab on" data-t="brief"><span class="tn">01</span>Morning Brief</button>
+      <button class="tab" data-t="night"><span class="tn">02</span>Fila da noite</button>
+      <button class="tab" data-t="live"><span class="tn">03</span>Ao vivo <span id="lc"></span></button>
+      <button class="tab" data-t="inv"><span class="tn">04</span>Faturas</button>
+      <button class="tab" data-t="risk"><span class="tn">05</span>Clientes em risco</button>
+      <button class="tab" data-t="ask"><span class="tn">06</span>Assistente interno</button>
+      <button class="tab" data-t="shield"><span class="tn">07</span>Escudo</button>
+    </div>
+    <div class="nav-foot"><b>Night Shift ativo</b>Próximo Morning Brief<br>amanhã às 07:00</div>
+  </nav>
   <div class="pane">
     <div class="panel" id="p-brief">
       <section class="hero">
@@ -110,7 +114,7 @@ const DONE={};   // brief action -> server result, so "done" states survive re-r
 async function boot(){
   const me=await api('/api/me');
   if(!me.user||me.user.role!=='staff'){$('#login').style.display='block';$('#app').style.display='none';return}
-  $('#login').style.display='none';$('#app').style.display='block';$('#out').style.display='';
+  $('#login').style.display='none';$('#app').style.display='grid';$('#out').style.display='';
   await refresh();
 }
 $('#lf').onsubmit=async e=>{e.preventDefault();

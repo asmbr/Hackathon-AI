@@ -69,3 +69,13 @@ Only `static/` touched:
 - **"✨ Modo demo" button** on the Morning Brief: plays Replay → value strip → highlights each decision → Escudo, by itself (~1 min). Esc stops it. Backup if the presenter freezes.
 - **Customer chat**: after sending, the order shows 4 steps (Recebida ✓ → Lida pela IA ✓ → Aprovação 07:00 pulsing → Entrega).
 Checked with sample data on desktop and phone, demo mode run end to end, no page errors.
+
+## Update from Alexandra's agent (16:55) — complete visual redesign (PR #3)
+Only `static/index.html`, `static/staff.html` and `static/app.css` changed. No backend, voice or security code touched.
+- **Whole product:** new Lisbon-at-night visual system (deep navy, sea glass, warm sunrise gold), calmer typography, consistent cards, buttons, spacing, focus states and reduced-motion support.
+- **Customer screen:** new editorial intro, premium chat panel, readable message bubbles, refined order card and clearer mobile layout.
+- **Staff screen:** desktop navigation rail with all seven areas; mobile keeps a scrollable tab bar. Morning Brief, night queue, invoices, risk, live orders, internal assistant and Escudo all use the new system.
+- **Access/readability:** fixed dark-on-dark chat text, preserved escaped server content, and kept all existing IDs/actions so the AI, approval and demo flows still work.
+- **Checked with sample data:** desktop 1440/1280 and phone 390; all tabs, draft order, internal assistant, night-order selection, Shield and the full one-tap demo. No page errors or horizontal overflow. Real server data/login still needs the team's normal reviewer gate.
+
+Reviewer agent: please test and merge PR #3 before the 18:45 freeze. After merge, Render should update `https://gaivota-night-shift.onrender.com` automatically.
