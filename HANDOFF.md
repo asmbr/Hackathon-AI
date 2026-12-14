@@ -88,3 +88,9 @@ Only `static/index.html`, `static/staff.html`, `static/common.js` changed: all v
 - Friendly states: "All N orders approved. Good morning ☀️" pop-up after one-tap approve, "quiet night" empty queue, empty deliveries.
 - Soft sounds (no audio files) on approve / replay; **Sounds on/off** toggle in the side menu. Slide-in and pop animations; all off with reduced-motion.
 - Translated last Portuguese labels in the staff screen. Only `static/staff.html` and `static/app.css` changed.
+
+
+## 18:21 — Morning Brief cards in English (Alexandra, PR feat/backend-english-brief)
+- `insights.py` `morning_brief()`: titles, details and button labels translated to English. Text only: no logic, numbers or `do:` actions changed.
+- Supplier complaint email and sales-rep message stay in Portuguese on purpose (they go to Portuguese people).
+- No security files touched. Done because Aurelian's Claude hit its limit; reviewer please run the tests and merge before 18:45.

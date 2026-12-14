@@ -150,36 +150,36 @@ def morning_brief(queue_cards, live_items):
     top = g["overbilling"][0] if g["overbilling"] else None
     risk = core.at_risk(3)
     items = []
-    items.append({"kind": "orders", "title": f"{green} encomendas prontas a aprovar",
-                  "detail": f"{len(queue_cards)} mensagens da noite processadas. {human} precisam de si ({asked} perguntas já enviadas aos clientes).",
-                  "action": {"label": "Aprovar todas as verdes", "do": "approve_green"}})
+    items.append({"kind": "orders", "title": f"{green} orders ready to approve",
+                  "detail": f"{len(queue_cards)} night messages processed. {human} need you ({asked} questions already sent to customers).",
+                  "action": {"label": "Approve all green orders", "do": "approve_green"}})
     if esc:
-        items.append({"kind": "credit", "title": f"{len(esc)} notas de crédito acima de 500 EUR à espera de um gestor",
-                      "detail": "Política P-01: só um gestor pode aprovar.", "action": {"label": "Rever", "do": "tab:live"}})
+        items.append({"kind": "credit", "title": f"{len(esc)} refunds over 500 EUR waiting for a manager",
+                      "detail": "Policy P-01: only a manager can approve.", "action": {"label": "Review", "do": "tab:live"}})
     if top:
-        items.append({"kind": "money", "title": f"{top['supplier']} faturou acima do contrato em {top['share_pct']}% das linhas",
-                      "detail": f"+{top['avg_over_pct']}% em média desde {top['since']}. {eur(top['sample_eur'])} EUR na amostra, cerca de {eur(top['year_eur_est'])} EUR por ano. "
-                                f"Hoje só 1 em 20 faturas é conferida.",
-                      "action": {"label": "Enviar reclamação ao fornecedor", "do": f"dispute:{top['supplier_id']}"}})
+        items.append({"kind": "money", "title": f"{top['supplier']} billed above the contract on {top['share_pct']}% of lines",
+                      "detail": f"+{top['avg_over_pct']}% on average since {top['since']}. {eur(top['sample_eur'])} EUR in the sample, about {eur(top['year_eur_est'])} EUR a year. "
+                                f"Today only 1 in 20 invoices gets checked.",
+                      "action": {"label": "Send complaint to supplier", "do": f"dispute:{top['supplier_id']}"}})
     if g["duplicates"]:
-        items.append({"kind": "money", "title": f"{len(g['duplicates'])} faturas pagas em duplicado",
-                      "detail": f"O mesmo documento com o número escrito de outra forma (ex.: {g['duplicates'][0]['numbers'][0]} / {g['duplicates'][0]['numbers'][1]}). "
-                                f"{eur(g['duplicate_eur_sample'])} EUR pagos a mais na amostra.",
-                      "action": {"label": "Ver faturas", "do": "tab:inv"}})
+        items.append({"kind": "money", "title": f"{len(g['duplicates'])} invoices paid twice",
+                      "detail": f"The same document with its number written differently (e.g. {g['duplicates'][0]['numbers'][0]} / {g['duplicates'][0]['numbers'][1]}). "
+                                f"{eur(g['duplicate_eur_sample'])} EUR overpaid in the sample.",
+                      "action": {"label": "See invoices", "do": "tab:inv"}})
     if risk:
         r = risk[0]
-        items.append({"kind": "customer", "title": f"{r['name']} (cliente desde {r['since'][:4]}) está a sair em silêncio",
-                      "detail": f"Comprou {eur(r['first4_eur'])} EUR nas primeiras 4 semanas e {eur(r['last4_eur'])} EUR nas últimas 4 ({round(r['change'] * 100)}%). Ninguém ligou a avisar.",
-                      "action": {"label": f"Avisar {r['rep_id']}", "do": f"rep:{r['customer_id']}"}})
-    items.append({"kind": "ops", "title": f"Rota {ROUTE['route']} ({ROUTE['area']}): faltas a disparar desde outubro",
-                  "detail": f"Reclamações de artigos em falta: {ROUTE['missing_item_tickets'][0]} → {ROUTE['missing_item_tickets'][1]} → {ROUTE['missing_item_tickets'][2]} (set → out → nov). Outras rotas estáveis.",
-                  "action": {"label": "Abrir investigação no armazém", "do": "note:route"}})
-    items.append({"kind": "ops", "title": f"{FLOOR['rep_id']} vende abaixo do preço mínimo em {FLOOR['below_floor_pct']}% das linhas",
-                  "detail": f"Os outros vendedores: {FLOOR['others_pct']}%. Política P-02 exige aprovação escrita do Diretor Comercial.",
-                  "action": {"label": "Enviar ao Diretor Comercial", "do": "note:floor"}})
-    items.append({"kind": "ops", "title": "Desperdício de frescos à segunda-feira é o dobro",
-                  "detail": f"{eur(WASTE_SIG['monday_eur'])} EUR às segundas vs {eur(WASTE_SIG['other_day_avg_eur'])} EUR nos outros dias, porque se compra pesado à sexta. Cerca de {eur(WASTE_SIG['year_extra_eur_est'])} EUR/ano.",
-                  "action": {"label": "Ajustar compras de sexta", "do": "note:waste"}})
+        items.append({"kind": "customer", "title": f"{r['name']} (customer since {r['since'][:4]}) is quietly leaving",
+                      "detail": f"Bought {eur(r['first4_eur'])} EUR in the first 4 weeks and {eur(r['last4_eur'])} EUR in the last 4 ({round(r['change'] * 100)}%). Nobody called to say why.",
+                      "action": {"label": f"Alert {r['rep_id']}", "do": f"rep:{r['customer_id']}"}})
+    items.append({"kind": "ops", "title": f"Route {ROUTE['route']} ({ROUTE['area']}): missing items rising since October",
+                  "detail": f"Missing-item complaints: {ROUTE['missing_item_tickets'][0]} → {ROUTE['missing_item_tickets'][1]} → {ROUTE['missing_item_tickets'][2]} (Sep → Oct → Nov). Other routes stable.",
+                  "action": {"label": "Open a warehouse check", "do": "note:route"}})
+    items.append({"kind": "ops", "title": f"{FLOOR['rep_id']} sells below the minimum price on {FLOOR['below_floor_pct']}% of lines",
+                  "detail": f"Other sales reps: {FLOOR['others_pct']}%. Policy P-02 needs written approval from the Sales Director.",
+                  "action": {"label": "Send to Sales Director", "do": "note:floor"}})
+    items.append({"kind": "ops", "title": "Fresh-food waste doubles on Mondays",
+                  "detail": f"{eur(WASTE_SIG['monday_eur'])} EUR on Mondays vs {eur(WASTE_SIG['other_day_avg_eur'])} EUR on other days, because of heavy buying on Fridays. About {eur(WASTE_SIG['year_extra_eur_est'])} EUR/year.",
+                  "action": {"label": "Adjust Friday buying", "do": "note:waste"}})
     return {"date": dt.date.today().isoformat(), "items": items}
 
 def rep_message(customer_id):
