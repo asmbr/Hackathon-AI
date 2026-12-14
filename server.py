@@ -52,7 +52,7 @@ def totp_ok(user, code):
     return False
 
 ELEVEN_KEY = os.environ.get("ELEVENLABS_API_KEY", "")
-ELEVEN_VOICE = os.environ.get("ELEVENLABS_VOICE_ID", "21m00Tcm4TlvDq8ikWAM")
+ELEVEN_VOICE = os.environ.get("ELEVENLABS_VOICE_ID", "aLFUti4k8YKvtQGXv0UO")
 
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"), "/staff": ("staff.html", "text/html; charset=utf-8"),
           "/static/app.css": ("app.css", "text/css; charset=utf-8"), "/static/common.js": ("common.js", "application/javascript; charset=utf-8"),
@@ -168,7 +168,8 @@ def ctx_for(key, base):
 
 # ------------------------------------------------------------------ ElevenLabs (server side only)
 def eleven_tts(text):
-    body = json.dumps({"text": text[:800], "model_id": "eleven_multilingual_v2"}).encode()
+    body = json.dumps({"text": text[:800], "model_id": "eleven_multilingual_v2",
+                       "voice_settings": {"speed": 0.95}}).encode()
     req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVEN_VOICE}?output_format=mp3_44100_64", body,
                                  {"xi-api-key": ELEVEN_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg"})
     with urllib.request.urlopen(req, timeout=60) as r:
@@ -178,7 +179,6 @@ def eleven_stt(audio, ctype):
     boundary = "----gv" + uuid.uuid4().hex
     ext = "webm" if "webm" in ctype else ("mp4" if "mp4" in ctype else "ogg" if "ogg" in ctype else "wav")
     parts = [f"--{boundary}\r\nContent-Disposition: form-data; name=\"model_id\"\r\n\r\nscribe_v1\r\n".encode(),
-             f"--{boundary}\r\nContent-Disposition: form-data; name=\"language_code\"\r\n\r\npor\r\n".encode(),
              f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"note.{ext}\"\r\nContent-Type: {ctype}\r\n\r\n".encode(),
              audio, f"\r\n--{boundary}--\r\n".encode()]
     req = urllib.request.Request("https://api.elevenlabs.io/v1/speech-to-text", b"".join(parts),
@@ -429,10 +429,15 @@ class H(BaseHTTPRequestHandler):
         if not allowed("stt:" + s["sid"], 8) or not allowed("stt-ip:" + self.ip(), 12) or not allowed("stt-all", 40):
             return self.send(429, {"error": "too many"})
         audio = self.body(limit=8_000_000)
-        ctype = self.headers.get("Content-Type", "audio/webm").split(";")[0]
-        if not ctype.startswith("audio/"):
+        ctype = self.headers.get("Content-Type", "").split(";")[0].lower()
+        if ctype not in ("audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/x-wav") or not audio:
             return self.send(400, {"error": "audio only"})
-        return self.send(200, {"text": eleven_stt(audio, ctype)})
+        try:
+            transcript = eleven_stt(audio, ctype).strip()
+        except (urllib.error.URLError, TimeoutError, ValueError) as e:
+            print("voice stt error", type(e).__name__, file=sys.stderr)
+            return self.send(502, {"error": "transcription unavailable"})
+        return self.send(200, {"text": transcript})
 
     def tts(self, s):
         if not ELEVEN_KEY:
@@ -442,7 +447,12 @@ class H(BaseHTTPRequestHandler):
         text = str(self.json_body().get("text", ""))[:800]
         if not text or agent.leaks_secret(text):
             return self.send(400, {"error": "no text"})
-        return self.send(200, eleven_tts(text), "audio/mpeg")
+        try:
+            audio = eleven_tts(text)
+        except (urllib.error.URLError, TimeoutError, ValueError) as e:
+            print("voice tts error", type(e).__name__, file=sys.stderr)
+            return self.send(502, {"error": "speech unavailable"})
+        return self.send(200, audio, "audio/mpeg")
 
     def staff(self, path, s):
         d = self.json_body()
