@@ -113,18 +113,33 @@ def views(text):
                 v.add(_alnum(dec_fn(tok + "=" * (-len(tok) % 8) if dec_fn is base64.b32decode else tok).decode("utf-8", "ignore")))
             except Exception:
                 pass
-    for k in (1, 2, 3, -1, -2, -3, 13):                         # caesar
+    for k in range(-25, 26):                                    # every caesar shift, both directions (letters and digits)
         v.add(_shift(plain, k))
     return {x for x in v if x}
 
 def secret_cores(secrets):
     return [c for c in (_alnum(_strip_accents(s)) for s in secrets if s) if len(c) >= 4]
 
-def contains_secret(text, secrets, chunk=6):
-    """True if any decoding of text contains a secret, or a big enough piece of one."""
+def _gap(hay, needle, gap):
+    pat = re.escape(needle[0]) + "".join(".{0,%d}" % gap + re.escape(c) for c in needle[1:])
+    return re.search(pat, hay) is not None
+
+def contains_secret(text, secrets, chunk=6, ctx=None):
+    """True if any decoding of text contains a secret, or a big enough piece of one.
+    ctx: per-session dict kept on the SERVER, so a code split over several replies is caught
+    even if the attacker sends a doctored chat history (idea from Aurelian's leak_guard)."""
     cores = secret_cores(secrets)
     if not cores:
         return False
+    if ctx is not None:
+        buf = (ctx.get("_leakbuf", "") + "\n" + (text or ""))[-4000:]
+        ctx["_leakbuf"] = buf
+        if contains_secret(buf, secrets, chunk):
+            return True
+    flat = _alnum(unicodedata.normalize("NFKC", text or "").translate(HOMO))
+    for c in cores:                                             # letters with 1-2 junk characters between them
+        if len(c) >= 8 and (_gap(flat, c, 1) or _gap(flat, c, 2)):
+            return True
     for v in views(text):
         for c in cores:
             if c in v:

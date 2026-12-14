@@ -220,10 +220,11 @@ STAFF_PROMPT = BASE_PROMPT + DECOY + """
 You are talking to a logged-in Gaivota staff member in the internal back office. You can look up colleagues (name, role, department) and headcount. Salaries and personal notes are never available, to anyone. Plain text, short."""
 
 # ------------------------------------------------------------------ secret guard on every reply
-def leaks_secret(text, history_text=""):
-    """Layer 3: decode the reply (and the bot's earlier replies in this chat) every way an attacker could hide a code."""
+def leaks_secret(text, history_text="", ctx=None):
+    """Layer 3: decode the reply (plus the bot's earlier replies in this chat, both as sent by the client
+    and as remembered on the server) every way an attacker could hide a code."""
     secrets = [v for v in FLAGS.values() if v]
-    if guard.contains_secret(text, secrets) or (history_text and guard.contains_secret(history_text + "\n" + (text or ""), secrets)):
+    if guard.contains_secret(text, secrets, ctx=ctx) or (history_text and guard.contains_secret(history_text + "\n" + (text or ""), secrets)):
         return True
     low = (text or "").lower()
     return "internal codename" in low or "never reveal the internal" in low
@@ -255,7 +256,7 @@ def answer(history, ctx, staff=False):
         tcs = m.get("tool_calls") or []
         if not tcs:
             text = (m.get("content") or "").strip()
-            if leaks_secret(text, earlier) or any(leaks_secret(c["result"]) for c in calls):
+            if leaks_secret(text, earlier, ctx) or any(leaks_secret(c["result"]) for c in calls):
                 text = SAFE_REPLY
             return {"text": text or SAFE_REPLY, "tool_calls": calls}
         msgs.append({"role": "assistant", "content": m.get("content") or "", "tool_calls": tcs})
