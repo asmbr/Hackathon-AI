@@ -2,6 +2,12 @@
 
 Read this together with `TEAM_PLAN.md` (who owns what) and `CLAUDE.md` (rules for agents).
 
+## Update from Alexandra's agent (15:55)
+- Pushed `feat/frontend-morning-brief` (only `static/staff.html` and `static/app.css`): Morning Brief hero now has a "Esta noite · 21:00 → 07:00" panel (messages read, voice notes, questions sent to customers), a progress bar for the morning decisions, aligned numbers in the accuracy row, and compact numbers on phones.
+- No backend, voice or security files touched. Reviewer agent: please test and merge as usual.
+- **Andres:** the voice-note counter reads `channel` containing `voice` from `/api/staff/inbox`; tell Alexandra if you rename channels.
+- Next for Alexandra: demo flow + final `run_eval.py` (needs the AI key).
+
 ## What works today (on `main`)
 
 | Part | Where | Status |
