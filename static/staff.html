@@ -34,6 +34,13 @@
         <h1 id="hello">Bom dia, Helena.</h1>
         <p id="bsub">Enquanto Lisboa dormia, o Night Shift tratou das encomendas da noite e conferiu as faturas dos fornecedores. Só precisa de decidir o que está abaixo.</p>
         <div class="hb"><button class="btn w" id="replay2">▶ Ver a noite em 30 segundos</button><button class="btn s" id="toNight">Abrir a fila da noite</button></div>
+        <div class="night" aria-label="Esta noite">
+          <div class="nh">Esta noite · 21:00 → 07:00</div>
+          <div class="ns"><b class="num" id="hs1">–</b><span>mensagens lidas</span></div>
+          <div class="ns"><b class="num" id="hs2">–</b><span>notas de voz</span></div>
+          <div class="ns"><b class="num" id="hs3">–</b><span>perguntas aos clientes</span></div>
+          <div class="ns"><b class="num">0</b><span>pessoas acordadas</span></div>
+        </div>
       </section>
       <div class="big3">
         <div class="big g"><div class="l">Encomendas prontas a aprovar</div><div class="v num" id="n1">–</div><div class="n" id="n1n">da fila desta noite</div></div>
@@ -41,7 +48,7 @@
         <div class="big a"><div class="l">Clientes em risco</div><div class="v num" id="n3">–</div><div class="n">compras a cair mais de 50%, sem aviso</div></div>
       </div>
       <div class="acc" id="acc"></div>
-      <div class="sect"><h3>Decisões desta manhã</h3><span class="muted" id="dcount"></span></div>
+      <div class="sect"><h3>Decisões desta manhã</h3><span class="muted" id="dcount"></span><div class="dprog" aria-hidden="true"><i id="dbar" style="width:0"></i></div></div>
       <div class="dcards" id="brief"><p class="empty">A carregar…</p></div>
     </div>
     <div class="panel" id="p-night" style="display:none">
@@ -114,6 +121,10 @@ function renderNumbers(){
   const o=INV&&(INV.overbilling||[])[0];
   if(o){$('#n2').innerHTML=`${esc(eur(o.year_eur_est/1000))}<small>k €</small>`;$('#n2n').textContent=`${o.supplier} · +${o.avg_over_pct}% acima do contrato, por ano`}
   $('#n3').textContent=MET?(MET.at_risk||[]).length:'–';
+  const all=INBOX.queue;
+  $('#hs1').textContent=q.length?q.length:'–';
+  $('#hs2').textContent=all.length?all.filter(x=>String(x.channel||'').includes('voice')).length:'–';
+  $('#hs3').textContent=q.length?q.filter(x=>(x.card.questions||[]).length).length:'–';
 }
 // before -> after bar (human desk vs Night Shift)
 function renderAcc(ev){
@@ -146,6 +157,8 @@ async function loadBrief(){
   $('#hello').textContent='Bom dia, Helena.';
   const open=b.items.filter(i=>i.action&&!i.action.do.startsWith('tab:')&&!DONE[i.action.do]).length;
   $('#dcount').textContent=open?`${open} à espera de um clique`:'Tudo decidido ✓';
+  const tot=b.items.filter(i=>i.action&&!i.action.do.startsWith('tab:')).length;
+  $('#dbar').style.width=(tot?100*(tot-open)/tot:0)+'%';
   $('#brief').innerHTML=b.items.map((i,k)=>{const a=i.action, r=a&&DONE[a.do];
     const btn=!a?'':r?`<span class="doneb">${ICONS.check} Feito</span><span class="res">${esc(r.text||r.error||'')}</span>`:
       `<button class="btn ${a.do.startsWith('tab:')?'s':i.kind==='orders'?'g':i.kind==='money'?'p':'s'}" data-do="${esc(a.do)}">${esc(a.label)}</button>`;
