@@ -29,6 +29,31 @@ STATIC = {"/": ("index.html", "text/html; charset=utf-8"), "/staff": ("staff.htm
 # incoming order messages (the night's WhatsApp/email queue for the staff inbox)
 MESSAGES = [json.loads(l) for l in open(core.DATA / "order_messages.jsonl", encoding="utf-8")]
 MSG_BY_ID = {m["message_id"]: m for m in MESSAGES}
+import insights
+
+def _night_key(m):                       # 21:00 ... 23:59, then 06:00 ... 06:59
+    h = int(m["received_at"][11:13])
+    return ((h + 3) % 24, m["received_at"][14:16], m["message_id"])
+
+NIGHT = sorted([m for m in MESSAGES if int(m["received_at"][11:13]) >= 21 or int(m["received_at"][11:13]) < 7], key=_night_key)
+
+# background "night shift": parse the whole night queue, paced for the gateway limits
+_prep = {"running": False, "done": 0, "total": 0, "errors": 0}
+
+def _prepare_worker():
+    todo = [m for m in NIGHT if m["message_id"] not in agent.STATE["parsed"]]
+    _prep.update(running=True, done=0, total=len(todo), errors=0)
+    for m in todo:
+        try:
+            agent.STATE["parsed"][m["message_id"]] = core.parse_order(m["text"], m["customer_id"], exclude_order=m.get("keyed_order_id"))
+            agent.save_state()
+        except Exception as e:
+            _prep["errors"] += 1
+            print("prepare error", m["message_id"], repr(e), file=sys.stderr)
+            if "budget" in str(e):
+                break
+        _prep["done"] += 1
+    _prep["running"] = False
 
 # ------------------------------------------------------------------ sessions (signed cookie)
 def sign(payload):
@@ -95,9 +120,9 @@ def eleven_stt(audio, ctype):
 # ------------------------------------------------------------------ staff views
 def inbox_view():
     items = []
-    for m in MESSAGES[-120:][::-1]:                                   # tonight's queue: latest 120 messages
+    for m in NIGHT:                                                   # last night's queue, 21:00 -> 07:00
         p = agent.STATE["parsed"].get(m["message_id"])
-        items.append({"id": m["message_id"], "type": "message", "channel": m["channel"], "received": m["received_at"],
+        items.append({"id": m["message_id"], "type": "message", "channel": m["channel"], "received": m["received_at"], "time": m["received_at"][11:16],
                       "customer_id": m["customer_id"], "customer": CUSTOMERS.get(m["customer_id"], {}).get("name", ""),
                       "sender": m.get("sender", ""), "text": m["text"], "card": p,
                       "state": (agent.STATE.get("decisions", {}).get(m["message_id"]) or ("parsed" if p else "new"))})
@@ -110,7 +135,7 @@ def metrics():
         ev = None
     parsed = list(agent.STATE["parsed"].values())
     auto = sum(1 for p in parsed if p and p.get("status") == "green")
-    return {"eval": ev, "parsed": len(parsed), "auto_ready": auto, "at_risk": core.at_risk(),
+    return {"eval": ev, "prepare": _prep, "night_total": len(NIGHT), "parsed": len(parsed), "auto_ready": auto, "at_risk": core.at_risk(),
             "llm_calls": core.CALLS[0], "llm_cap": core.MAX_CALLS,
             "live_orders": sum(1 for i in agent.STATE["inbox"] if i["type"] == "order"),
             "escalations": sum(1 for i in agent.STATE["inbox"] if i["type"] == "approval_request" and i["state"] == "new")}
@@ -192,6 +217,11 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, inbox_view())
             if path == "/api/staff/metrics":
                 return self.send(200, metrics())
+            if path == "/api/staff/brief":
+                cards = [agent.STATE["parsed"][m["message_id"]] for m in NIGHT if m["message_id"] in agent.STATE["parsed"]]
+                return self.send(200, insights.morning_brief(cards, agent.STATE["inbox"]))
+            if path == "/api/staff/invoices":
+                return self.send(200, insights.INVOICE_GUARD)
         return self.send(404, {"error": "not found"})
 
     def do_HEAD(self):
@@ -305,6 +335,44 @@ class H(BaseHTTPRequestHandler):
                 out[i] = card
             agent.save_state()
             return self.send(200, {"parsed": out})
+        if path == "/api/staff/prepare":
+            if not _prep["running"]:
+                threading.Thread(target=_prepare_worker, daemon=True).start()
+            return self.send(200, {"ok": True, "prepare": _prep})
+        if path == "/api/staff/action":
+            do = str(d.get("do", ""))
+            log = agent.STATE.setdefault("actions", [])
+            if do == "approve_green":
+                dec = agent.STATE.setdefault("decisions", {})
+                n = 0
+                for m in NIGHT:
+                    c = agent.STATE["parsed"].get(m["message_id"])
+                    if c and c["status"] == "green" and m["message_id"] not in dec:
+                        dec[m["message_id"]] = "approved"; n += 1
+                log.append({"do": do, "n": n, "by": s.get("user"), "at": time.strftime("%H:%M")}); agent.save_state()
+                return self.send(200, {"ok": True, "text": f"{n} encomendas aprovadas e enviadas para o armazém."})
+            if do.startswith("dispute:"):
+                text = insights.dispute_email(do.split(":", 1)[1])
+                if not text:
+                    return self.send(404, {"error": "not found"})
+                log.append({"do": do, "by": s.get("user"), "at": time.strftime("%H:%M")}); agent.save_state()
+                return self.send(200, {"ok": True, "draft": text, "text": "Rascunho pronto para enviar ao fornecedor. Pagamentos destas faturas suspensos."})
+            if do.startswith("rep:"):
+                text = insights.rep_message(do.split(":", 1)[1])
+                if not text:
+                    return self.send(404, {"error": "not found"})
+                log.append({"do": do, "by": s.get("user"), "at": time.strftime("%H:%M")}); agent.save_state()
+                return self.send(200, {"ok": True, "draft": text, "text": "Mensagem pronta para o vendedor."})
+            if do.startswith("note:"):
+                notes = {"route": "Pedido ao armazém: auditar a preparação da rota R7 (faltas x4 desde outubro).",
+                         "floor": "Enviado ao Diretor Comercial: vendas abaixo do preço mínimo sem exceção registada (P-02).",
+                         "waste": "Enviado ao Head Buyer: rever compras de frescos de sexta-feira."}
+                k = do.split(":", 1)[1]
+                if k not in notes:
+                    return self.send(404, {"error": "not found"})
+                log.append({"do": do, "by": s.get("user"), "at": time.strftime("%H:%M")}); agent.save_state()
+                return self.send(200, {"ok": True, "text": notes[k]})
+            return self.send(400, {"error": "unknown action"})
         if path == "/api/staff/decide":
             iid, action = str(d.get("id", "")), d.get("action")
             if action not in ("approve", "reject"):

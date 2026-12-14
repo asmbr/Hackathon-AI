@@ -73,3 +73,27 @@ table.t td{padding:8px;border-top:1px solid #f0ebe1}
 .err{color:var(--red);font-size:14px;min-height:20px}
 .mini{display:flex;flex-direction:column;height:60vh}.mini .log{background:var(--cream);border-radius:12px}
 @media(max-width:860px){.wrap,.split{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.phone{height:78vh}}
+/* morning brief */
+.brief-h{display:flex;align-items:baseline;gap:12px;margin:4px 0 16px}.brief-h h2{margin:0;font-size:24px;color:var(--navy)}
+.bi{display:flex;gap:14px;align-items:flex-start;padding:14px 4px;border-top:1px solid #f0ebe1}
+.bi .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:19px;flex:none;background:var(--sand)}
+.bi .tx{flex:1}.bi .tx b{display:block;font-size:16px}.bi .tx span{color:var(--muted);font-size:14px}
+.bi .done{color:var(--green);font-weight:600;font-size:14px}
+.draft{white-space:pre-wrap;background:var(--cream);border-radius:10px;padding:12px;font-size:13px;margin-top:8px;max-height:260px;overflow:auto}
+/* replay */
+#replay{position:fixed;inset:0;background:radial-gradient(ellipse at top,#173a5c,#07131f 70%);color:#fff;z-index:50;display:none;flex-direction:column}
+#replay .rh{display:flex;align-items:center;gap:24px;padding:22px 32px}
+#replay .clock{font-size:64px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px}
+#replay .sub{opacity:.7}
+#replay .cnt{display:flex;gap:28px;margin-left:auto}#replay .cnt div{text-align:right}#replay .cnt b{display:block;font-size:34px}
+#replay .cnt span{opacity:.7;font-size:13px}
+#replay .feed{flex:1;overflow:hidden;padding:0 32px 24px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start}
+.rc{min-width:0;background:rgba(255,255,255,.07);border-radius:12px;padding:10px 12px;font-size:13px;animation:in .35s ease}
+.rc b{display:flex;gap:8px;align-items:center}.rc p{margin:4px 0 0;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc .ln{opacity:.95;margin-top:4px;color:#bfe3c9}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+#replay .end{display:none;text-align:center;padding:30px;font-size:19px;line-height:1.6}#replay .end p{max-width:900px;margin:10px auto 26px}#replay .end h1{font-size:44px;margin:0 0 6px}
+.bigbtn{background:#5bd68a;color:#0b2b18;border:0;border-radius:12px;padding:14px 24px;font-weight:800;font-size:17px}
+.prog{height:6px;background:var(--sand);border-radius:9px;overflow:hidden;width:220px}.prog i{display:block;height:100%;background:var(--sea)}
+
+#replay .moon{font-size:15px;opacity:.75;margin-top:6px;min-height:20px}

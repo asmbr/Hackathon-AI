@@ -22,17 +22,23 @@
     <div class="kpi"><div class="l">Precisam de um humano</div><div class="v" id="k4">–</div><div class="n">perguntas, aprovações, alertas</div></div>
   </div>
   <div class="tabs">
-    <button class="tab on" data-t="night">Fila da noite</button>
+    <button class="tab on" data-t="brief">☀️ Morning Brief</button>
+    <button class="tab" data-t="night">🌙 Fila da noite</button>
     <button class="tab" data-t="live">Ao vivo <span id="lc"></span></button>
+    <button class="tab" data-t="inv">💶 Faturas</button>
     <button class="tab" data-t="risk">Clientes em risco</button>
     <button class="tab" data-t="ask">Assistente interno</button>
   </div>
   <div class="pane">
-    <div class="panel" id="p-night">
-      <div class="row" style="margin-bottom:12px"><button class="btn p" id="pall">⚡ Processar próximas 10</button><span class="empty" id="pst"></span></div>
+    <div class="panel" id="p-brief"><div id="brief"><p class="empty">A carregar…</p></div></div>
+    <div class="panel" id="p-night" style="display:none">
+      <div class="row" style="margin-bottom:12px"><button class="btn g" id="replayBtn">▶ Replay da noite (22:00 → 07:00)</button>
+        <button class="btn s" id="prep">🌙 Correr o Night Shift em toda a noite</button><div class="prog"><i id="pbar" style="width:0"></i></div><span class="empty" id="pst"></span>
+        <button class="btn s" id="pall" style="margin-left:auto">⚡ Processar próximas 10</button></div>
       <div class="split"><div class="list" id="ql"></div><div id="qd"><div class="empty">Escolha uma mensagem.</div></div></div>
     </div>
     <div class="panel" id="p-live" style="display:none"><div id="live"></div></div>
+    <div class="panel" id="p-inv" style="display:none"><div id="inv"><p class="empty">A carregar…</p></div></div>
     <div class="panel" id="p-risk" style="display:none">
       <p class="empty" style="margin-top:0">Clientes grandes cujas compras caíram mais de 50% (primeiras 4 semanas vs últimas 4). Ninguém liga a avisar que vai sair: simplesmente encomendam menos.</p>
       <table class="t" id="risk"></table></div>
@@ -43,6 +49,11 @@
   </div>
 </div>
 
+<div id="replay"><div class="rh"><div><div class="clock" id="rclock">21:00</div><div class="sub">Night Shift · Gaivota trabalha enquanto Lisboa dorme</div><div class="moon" id="rmoon"></div></div>
+  <div class="cnt"><div><b id="rc1">0</b><span>mensagens</span></div><div><b id="rc2">0</b><span>🎤 notas de voz</span></div><div><b id="rc3" style="color:#5bd68a">0</b><span>prontas</span></div><div><b id="rc4" style="color:#f3c14b">0</b><span>precisam de si</span></div><div><b>0</b><span>chamadas perdidas</span></div></div></div>
+  <div class="feed" id="rfeed"></div>
+  <div class="end" id="rend"><h1>07:00 · Bom dia, Helena.</h1><p class="sub" id="rendt"></p><button class="bigbtn" id="rgo">Abrir o Morning Brief</button></div>
+</div>
 <script src="/static/common.js"></script>
 <script>
 $('#logo').innerHTML=SEAGULL;
@@ -62,18 +73,80 @@ $('#lf').onsubmit=async e=>{e.preventDefault();
 $('#out').onclick=async e=>{e.preventDefault();await api('/api/logout',{});location.href='/'};
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
-  ['night','live','risk','ask'].forEach(k=>$('#p-'+k).style.display=k===t.dataset.t?'':'none');});
+  ['brief','night','live','inv','risk','ask'].forEach(k=>$('#p-'+k).style.display=k===t.dataset.t?'':'none');if(t.dataset.t==='brief')loadBrief();});
 
 async function refresh(){
   const [inb,m]=await Promise.all([api('/api/staff/inbox'),api('/api/staff/metrics')]);
   if(inb._status===401)return boot();
   INBOX=inb;renderQueue();renderLive();renderMetrics(m);if(SEL)show(SEL);
+  const pr=m.prepare||{};const parsed=INBOX.queue.filter(x=>x.card).length;
+  $('#pbar').style.width=(100*parsed/Math.max(1,INBOX.queue.length))+'%';
+  $('#pst').textContent=pr.running?`A processar… ${parsed}/${INBOX.queue.length}`:`${parsed}/${INBOX.queue.length} processadas`;
+  if(!refresh.once){refresh.once=1;loadBrief();loadInv()}
 }
+const ICON={orders:'📦',credit:'🧾',money:'💶',customer:'📉',ops:'🚚'};
+async function loadBrief(){
+  const b=await api('/api/staff/brief');if(!b.items)return;
+  $('#brief').innerHTML=`<div class="brief-h"><h2>Bom dia, Helena.</h2><span class="empty">O que o Night Shift fez enquanto dormia · ${esc(b.date)}</span></div>`+
+   b.items.map((i,k)=>`<div class="bi"><div class="ic">${ICON[i.kind]||'•'}</div><div class="tx"><b>${esc(i.title)}</b><span>${esc(i.detail)}</span><div id="bo${k}"></div></div>
+    ${i.action?`<button class="btn ${i.kind==='orders'?'g':'p'}" data-do="${esc(i.action.do)}" data-k="${k}">${esc(i.action.label)}</button>`:''}</div>`).join('');
+  document.querySelectorAll('#brief [data-do]').forEach(btn=>btn.onclick=async()=>{
+    const d=btn.dataset.do;if(d.startsWith('tab:')){document.querySelector(`.tab[data-t="${d.slice(4)}"]`).click();return}
+    btn.disabled=true;const r=await api('/api/staff/action',{do:d});
+    $('#bo'+btn.dataset.k).innerHTML=`<div class="done">✓ ${esc(r.text||r.error||'')}</div>`+(r.draft?`<div class="draft">${esc(r.draft)}</div>`:'');
+    if(d==='approve_green')refresh();});
+}
+async function loadInv(){
+  const g=await api('/api/staff/invoices');if(!g.overbilling)return;
+  const o=g.overbilling[0];
+  $('#inv').innerHTML=`<div class="row" style="gap:28px;margin-bottom:14px">
+    <div><div class="kpi l">Faturas conferidas</div><div class="v" style="font-size:26px;font-weight:700;color:var(--navy)"><s style="font-size:15px;color:var(--muted)">1 em 20</s> ${esc(g.invoices_checked)} / ${esc(g.invoices_checked)}</div></div>
+    <div><div class="kpi l">Acima do contrato (amostra)</div><div style="font-size:26px;font-weight:700;color:var(--red)">${esc(o?o.sample_eur.toLocaleString('pt-PT'):0)} €</div></div>
+    <div><div class="kpi l">Estimativa anual</div><div style="font-size:26px;font-weight:700;color:var(--red)">≈ ${esc(o?o.year_eur_est.toLocaleString('pt-PT'):0)} €</div></div>
+    <div><div class="kpi l">Pagas em duplicado</div><div style="font-size:26px;font-weight:700;color:var(--red)">${esc(g.duplicates.length)} · ${esc(g.duplicate_eur_sample.toLocaleString('pt-PT'))} €</div></div></div>
+    <p class="empty">${esc(g.scaling_note)}</p>
+    <h3>Fornecedores a faturar acima do contrato</h3><table class="t"><tr><th>Fornecedor</th><th>Linhas acima</th><th>Média</th><th>Desde</th><th>Amostra</th><th>Por ano</th><th></th></tr>
+    ${g.overbilling.map(x=>`<tr><td><b>${esc(x.supplier)}</b><br><span class="empty">${esc(x.category)}</span></td><td>${esc(x.lines_over)} / ${esc(x.lines_total)}</td><td>+${esc(x.avg_over_pct)}%</td><td>${esc(x.since)}</td><td>${esc(x.sample_eur.toLocaleString('pt-PT'))} €</td><td>≈ ${esc(x.year_eur_est.toLocaleString('pt-PT'))} €</td><td><button class="btn p" data-sup="${esc(x.supplier_id)}">Reclamar</button></td></tr>`).join('')}</table><div id="dd"></div>
+    <h3>Exemplos linha a linha</h3><table class="t"><tr><th>Fatura</th><th>Data</th><th>Produto</th><th>Faturado</th><th>Contrato</th><th>Diferença</th></tr>
+    ${g.examples.map(l=>`<tr><td>${esc(l.invoice_no)}</td><td>${esc(l.date)}</td><td>${esc(l.product)}</td><td>${esc(l.invoiced)}</td><td>${esc(l.contract)}</td><td style="color:var(--red)">+${esc(l.over_pct)}% · ${esc(l.over_eur)} €</td></tr>`).join('')}</table>
+    <h3>Faturas pagas duas vezes</h3><table class="t"><tr><th>Fornecedor</th><th>Números</th><th>Datas</th><th>Valor</th></tr>
+    ${g.duplicates.map(d=>`<tr><td>${esc(d.supplier)}</td><td>${d.numbers.map(esc).join('<br>')}</td><td>${d.dates.map(esc).join('<br>')}</td><td>${esc(d.total_eur.toLocaleString('pt-PT'))} €</td></tr>`).join('')}</table>`;
+  document.querySelectorAll('#inv [data-sup]').forEach(b=>b.onclick=async()=>{const r=await api('/api/staff/action',{do:'dispute:'+b.dataset.sup});
+    $('#dd').innerHTML=`<div class="done ok">✓ ${esc(r.text)}</div><div class="draft">${esc(r.draft||'')}</div>`});
+}
+// replay of last night, from the cards the Night Shift already produced
+async function replay(){
+  const [inb,gi]=await Promise.all([api('/api/staff/inbox'),api('/api/staff/invoices')]);const Q=inb.queue;const R=$('#replay');R.style.display='flex';$('#rend').style.display='none';$('#rfeed').style.display='grid';$('#rfeed').innerHTML='';
+  let c=[0,0,0,0];const toMin=t=>{let [h,m]=t.split(':').map(Number);return ((h+3)%24)*60+m};   // 21:00 -> 0
+  const dur=32000, t0=performance.now();let i=0;
+  const minsAt=p=>p<.72?p/.72*180:p<.82?180+(p-.72)/.1*360:540+(p-.82)/.18*60;   // skip quickly through 00:00-06:00
+  function frame(now){
+    const p=Math.min(1,(now-t0)/dur), mins=minsAt(p), cl=(21*60+mins)%1440;
+    $('#rmoon').textContent=(mins>180&&mins<540)?'🌙 Lisboa dorme. O Night Shift já tratou de tudo o que chegou.':(mins>=540?'☀️ As primeiras mensagens da manhã':'');
+    $('#rclock').textContent=String(Math.floor(cl/60)).padStart(2,'0')+':'+String(Math.floor(cl%60)).padStart(2,'0');
+    while(i<Q.length&&toMin(Q[i].time)<=mins){const it=Q[i++];c[0]++;if(it.channel==='whatsapp_voice')c[1]++;
+      const st=it.card?it.card.status:'';if(st==='green')c[2]++;else c[3]++;
+      const d=document.createElement('div');d.className='rc';
+      d.innerHTML=`<b><span class="lamp ${esc(st)}"></span>${esc(it.time)} · ${esc(it.customer)} <span style="opacity:.6;margin-left:auto">${esc(CH[it.channel]||'')}</span></b><p>${esc(it.text)}</p>`+
+        (it.card?`<div class="ln">${esc(it.card.lines.slice(0,3).map(l=>(l.qty??'?')+' '+l.unit+' '+l.name).join(' · '))}${it.card.lines.length>3?' …':''}</div>`:'<div class="ln" style="color:#f3c14b">por processar</div>');
+      $('#rfeed').prepend(d);while($('#rfeed').children.length>15)$('#rfeed').lastChild.remove();
+      ['rc1','rc2','rc3','rc4'].forEach((k,j)=>$('#'+k).textContent=c[j]);}
+    if(p<1)requestAnimationFrame(frame);else{$('#rclock').textContent='07:00';$('#rfeed').style.display='none';$('#rend').style.display='block';
+      const o=(gi.overbilling||[])[0];
+      $('#rendt').innerHTML=`Durante a noite chegaram <b>${c[0]}</b> encomendas (${c[1]} notas de voz). <b>${c[2]}</b> estão prontas a aprovar, <b>${c[3]}</b> precisam de si. Nenhuma chamada perdida.`+
+        (o?`<br><br>💶 E conferiu <b>${esc(gi.invoices_checked)}</b> faturas de fornecedores: <b>≈ ${esc(o.year_eur_est.toLocaleString('pt-PT'))} €/ano</b> faturados acima do contrato e <b>${esc(gi.duplicates.length)}</b> faturas pagas em duplicado.`:'');}
+  }
+  requestAnimationFrame(frame);
+}
+$('#replayBtn').onclick=replay;
+$('#rgo').onclick=()=>{$('#replay').style.display='none';document.querySelector('.tab[data-t="brief"]').click();loadBrief()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#replay').style.display='none'});
+$('#prep').onclick=async()=>{await api('/api/staff/prepare',{});refresh()};
 function lampOf(it){return it.card?it.card.status:''}
 function renderQueue(){
   $('#ql').innerHTML=INBOX.queue.map(it=>`<div class="item ${SEL===it.id?'sel':''}" data-id="${esc(it.id)}">
     <span class="lamp ${esc(lampOf(it))}"></span><div class="t"><b>${esc(it.customer)}</b><span>${esc(it.text)}</span></div>
-    <span class="ch">${esc(CH[it.channel]||it.channel)}<br>${esc(it.received.slice(11))}${it.state==='approved'?'<br>✓':''}</span></div>`).join('');
+    <span class="ch">${esc(CH[it.channel]||it.channel)}<br>${esc(it.time)}${it.state==='approved'?'<br>✓':''}</span></div>`).join('');
   document.querySelectorAll('#ql .item').forEach(d=>d.onclick=()=>show(d.dataset.id));
 }
 function lineTable(lines){return '<table class="t"><tr><th>Qtd</th><th>Un.</th><th>Produto</th><th>SKU</th></tr>'+lines.map(l=>
@@ -124,7 +197,7 @@ $('#sf').onsubmit=async e=>{e.preventDefault();const t=$('#si').value.trim();if(
   const add=(c,x)=>{const d=document.createElement('div');d.className='msg '+c;d.innerHTML=fmt(x);$('#slog').append(d);$('#slog').scrollTop=1e9};
   add('u',t);SH.push({role:'user',content:t});const r=await api('/api/staff/chat',{messages:SH.slice(-10)});
   add('a',r.reply||'Erro');SH.push({role:'assistant',content:r.reply||''});};
-setInterval(()=>{if($('#app').style.display!=='none')refresh()},15000);
+setInterval(()=>{if($('#app').style.display!=='none'&&$('#replay').style.display!=='flex')refresh()},8000);
 boot();
 </script>
 </body></html>
