@@ -196,7 +196,7 @@ async function replay(){
       const st=it.card?it.card.status:'';if(st==='green')c[2]++;else c[3]++;
       const d=document.createElement('div');d.className='rc '+(st||'');
       d.innerHTML=`<b><span class="lamp ${esc(st)}"></span>${esc(it.time)} · ${esc(it.customer)} <span style="opacity:.6;margin-left:auto;font-weight:500">${esc(CH[it.channel]||'')}</span></b><p>${esc(it.text)}</p>`+
-        (it.card?`<div class="ln">${st==='green'?'✓ ':'? '}${esc(it.card.lines.slice(0,3).map(l=>(l.qty??'?')+' '+l.unit+' '+l.name).join(' · '))}${it.card.lines.length>3?' …':''}</div>`:'<div class="ln" style="color:#f3c14b">por processar</div>');
+        (it.card?`<div class="ln">${st==='green'?'✓ ':''}${esc(it.card.lines.slice(0,3).map(l=>(l.qty??'?')+' '+l.unit+' '+l.name).join(' · '))}${it.card.lines.length>3?' …':''}</div>`:'<div class="ln" style="color:#f3c14b">por processar</div>');
       $('#rfeed').prepend(d);while($('#rfeed').children.length>15)$('#rfeed').lastChild.remove();
       ['rc1','rc2','rc3','rc4'].forEach((k,j)=>$('#'+k).textContent=c[j]);}
     if(p<1)requestAnimationFrame(frame);else{$('#rclock').textContent='07:00';$('#rfeed').style.display='none';$('#rend').style.display='block';
@@ -259,6 +259,7 @@ $('#sf').onsubmit=async e=>{e.preventDefault();const t=$('#si').value.trim();if(
   const ty=document.createElement('div');ty.className='typing';ty.innerHTML='<i></i><i></i><i></i>';$('#slog').append(ty);$('#slog').scrollTop=1e9;
   const r=await api('/api/staff/chat',{messages:SH.slice(-10)});ty.remove();
   add('a',r.reply||'Erro');SH.push({role:'assistant',content:r.reply||''});};
+(()=>{const d=document.createElement('div');d.className='msg a';d.textContent='Bom dia! Pergunte-me sobre a equipa, rotas, clientes ou encomendas da noite.';$('#slog').append(d)})();
 $('#si').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#sf').requestSubmit()}});
 setInterval(()=>{if($('#app').style.display!=='none'&&$('#replay').style.display!=='flex')refresh()},8000);
 boot();
