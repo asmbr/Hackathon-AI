@@ -68,7 +68,7 @@ function bubble(cls, text, voice, recording){
       audio.onended=()=>{play.innerHTML=ICONS.play;play.setAttribute('aria-label','Play voice note');d.querySelector('.vn').classList.remove('playing');if(activeAudio===audio)activeAudio=null};
       play.onclick=()=>{if(!audio.paused){audio.pause();audio.currentTime=0;audio.onended();return}
         if(activeAudio&&activeAudio!==audio){activeAudio.pause();activeAudio.currentTime=0;activeAudio.onended()}
-        activeAudio=audio;audio.play().then(()=>{play.innerHTML=ICONS.pause;play.setAttribute('aria-label','Stop voice note');d.querySelector('.vn').classList.add('playing')}).catch(()=>{audio.onended();bubble('sys','Could not play the voice note.')})};
+        activeAudio=audio;audio.play().then(()=>{play.innerHTML=ICONS.pause;play.setAttribute('aria-label','Stop voice note');d.querySelector('.vn').classList.add('playing')}).catch(()=>{audio.onended();bubble('sys','Couldn’t play the voice note.')})};
     }
   } else d.innerHTML=fmt(text)+meta;
   log.append(d);scrollDown();return d;
@@ -122,13 +122,13 @@ async function speak(text){
   if(!$('#speak').checked||!voiceOn)return;
   try{
     const b=await api('/api/tts',{text},{blob:true});
-    if(!b){bubble('sys','Could not play the reply. You can read it in the chat.');return}
+    if(!b){bubble('sys','Couldn’t play the reply. You can read it in the chat.');return}
     if(activeAudio){activeAudio.pause();activeAudio=null}
     const url=URL.createObjectURL(b), audio=new Audio(url);activeAudio=audio;
     $('#st').textContent='playing reply…';
     audio.onended=()=>{URL.revokeObjectURL(url);if(activeAudio===audio){activeAudio=null;$('#st').textContent='online · replies in seconds, 24/7'}};
     await audio.play();
-  }catch(e){$('#st').textContent='online · replies in seconds, 24/7';bubble('sys','Could not play the reply. You can read it in the chat.')}
+  }catch(e){$('#st').textContent='online · replies in seconds, 24/7';bubble('sys','Couldn’t play the reply. You can read it in the chat.')}
 }
 function typing(on){
   let t=$('#typing');
@@ -174,11 +174,11 @@ $('#mic').onclick=async()=>{
         const r=await api('/api/stt',blob,{raw:true,type:blob.type.split(';')[0]});
         if(!r.text)throw new Error('empty transcript');
         n.remove();transcribing=false;send(r.text,true,blob);
-      }catch(e){n.remove();bubble('sys','Could not transcribe the voice note. Please type your order in the message box.');transcribing=false}
+      }catch(e){n.remove();bubble('sys','I couldn’t transcribe the voice note. Please type your order in the message box.');transcribing=false}
       rec=null;
     };
     rec.start();recUI(true);recTimer=setTimeout(()=>{if(rec?.state==='recording')rec.stop()},60000);
-  }catch(e){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}recUI(false);bubble('sys','Microphone unavailable. Please type your order in the message box.')}
+  }catch(e){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}recUI(false);bubble('sys','No microphone access. Please type your order in the message box.')}
 };
 emptyOrder();
 (async()=>{const me=await api('/api/me');const u=me.user||{};voiceOn=!!u.voice;
