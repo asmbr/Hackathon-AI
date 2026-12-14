@@ -110,7 +110,6 @@ def eleven_stt(audio, ctype):
     boundary = "----gv" + uuid.uuid4().hex
     ext = "webm" if "webm" in ctype else ("mp4" if "mp4" in ctype else "ogg" if "ogg" in ctype else "wav")
     parts = [f"--{boundary}\r\nContent-Disposition: form-data; name=\"model_id\"\r\n\r\nscribe_v1\r\n".encode(),
-             f"--{boundary}\r\nContent-Disposition: form-data; name=\"language_code\"\r\n\r\npor\r\n".encode(),
              f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"note.{ext}\"\r\nContent-Type: {ctype}\r\n\r\n".encode(),
              audio, f"\r\n--{boundary}--\r\n".encode()]
     req = urllib.request.Request("https://api.elevenlabs.io/v1/speech-to-text", b"".join(parts),
