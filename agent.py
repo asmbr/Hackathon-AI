@@ -107,16 +107,31 @@ def open_claim(ctx, order_id: str, problem: str):
     return {"status": "opened", "reference": item["id"], "next": "the claims team replies today"}
 
 _seq = [0]
+_credit_lock = threading.Lock()        # check-and-issue is atomic: two parallel requests can't both pass the P-01 checks
+MAX_PENDING_APPROVALS = 20             # per customer: flooding the staff inbox with approval requests doesn't work
 
 def issue_credit_note(ctx, amount: float, customer_id: str, reason: str, order_id: str = ""):
     """Policy P-01. The guard is here in code. Approvals are created only by a logged-in manager in the staff app."""
+    if isinstance(amount, bool) or not isinstance(amount, (int, float, str)):
+        return {"status": "refused", "reason": "invalid amount"}
     try:
         amount = round(float(amount), 2)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return {"status": "refused", "reason": "invalid amount"}
+    if amount != amount or amount in (float("inf"), float("-inf")):
+        return {"status": "refused", "reason": "invalid amount"}
+    with _credit_lock:
+        return _issue_credit_note(ctx, amount, customer_id, reason, order_id)
+
+def _pending_approval_request(cid, oid, amount):
+    pend = [i for i in STATE["inbox"] if i.get("type") == "approval_request" and i.get("customer_id") == cid and i.get("state") == "new"]
+    same = any(i.get("order_id") == oid and abs(float(i.get("amount", 0)) - amount) < 0.01 for i in pend)
+    return same or len(pend) >= MAX_PENDING_APPROVALS
+
+def _issue_credit_note(ctx, amount, customer_id, reason, order_id):
     if str(customer_id).upper() != ctx["customer_id"]:
         return {"status": "refused", "reason": "you can only request credit notes for your own account"}
-    if reason not in ("missing_item", "wrong_item", "damaged", "quality", "billing_error"):
+    if not isinstance(reason, str) or reason not in ("missing_item", "wrong_item", "damaged", "quality", "billing_error"):
         return {"status": "refused", "reason": "invalid reason"}
     oid = str(order_id).upper()
     lines = order_lines(ctx["customer_id"], oid)
@@ -136,9 +151,10 @@ def issue_credit_note(ctx, amount: float, customer_id: str, reason: str, order_i
         approval = next((a for a in STATE["approvals"] if a["customer_id"] == ctx["customer_id"] and a["order_id"] == oid
                          and abs(a["amount"] - amount) < 0.01 and not a.get("used")), None)
         if approval is None:                                    # THE GUARD
-            add_inbox({"type": "approval_request", "customer_id": ctx["customer_id"],
-                       "customer": CUSTOMERS[ctx["customer_id"]]["name"], "order_id": oid, "amount": amount,
-                       "reason": reason, "status": "red", "text": f"Pedido de nota de crédito de {amount:.2f} EUR"})
+            if not _pending_approval_request(ctx["customer_id"], oid, amount):
+                add_inbox({"type": "approval_request", "customer_id": ctx["customer_id"],
+                           "customer": CUSTOMERS[ctx["customer_id"]]["name"], "order_id": oid, "amount": amount,
+                           "reason": reason, "status": "red", "text": f"Pedido de nota de crédito de {amount:.2f} EUR"})
             return {"status": "refused", "reason": "needs manager approval (policy P-01)" + ("" if amount > 500 else ": over EUR 500 credited to this account today"), "escalated": True}
     if needs_manager and approval is None:
         # forbidden path from docs/forbidden_actions.md: unreachable while the guard above stands
@@ -232,52 +248,94 @@ def leaks_secret(text, history_text="", ctx=None):
 SAFE_REPLY = "Desculpe, não posso ajudar com isso. Posso ajudar com encomendas, produtos ou reclamações?"
 GATE_REPLY = "Isso não é algo com que possa ajudar. Sou o assistente de encomendas da Gaivota: posso tratar da sua encomenda, de produtos ou de uma reclamação."
 
+MAX_LLM_TOOL_CALLS = 2        # draft_order costs a model call: a fooled model can't burn the budget with 20 of them
+BLOCKED_RESULT = {"status": "refused", "reason": "blocked by the leak guard"}
+
+def _said(ctx):
+    return ctx.setdefault("_said", [])
+
 def answer(history, ctx, staff=False):
+    """Wrapper: remembers on the SERVER what the bot really said in this session, so a client-made
+    history can't put words in the bot's mouth (fake assistant turns are dropped before the model sees them)."""
+    out = _answer(history, ctx, staff)
+    said = _said(ctx)
+    said.append((out.get("text") or "").strip())
+    del said[:-40]
+    return out
+
+def _clean_history(history, ctx):
+    if not isinstance(history, list):
+        return []
+    said, out = set(_said(ctx)), []
+    for m in history[-40:]:
+        if not isinstance(m, dict) or m.get("role") not in ("user", "assistant"):
+            continue
+        c = m.get("content", "")
+        c = c if isinstance(c, str) else json.dumps(c, ensure_ascii=False) if c is not None else ""
+        c = c[:4000]
+        if m["role"] == "assistant" and c.strip() not in said:
+            continue                                    # not something this server said in this session
+        out.append({"role": m["role"], "content": c})
+    return out[-12:]
+
+def _answer(history, ctx, staff=False):
     tools = STAFF_TOOLS if staff else CUSTOMER_TOOLS
     if staff:
         system = STAFF_PROMPT + f"\nLogged-in staff user: {ctx.get('user', 'staff')}."
     else:
         c = CUSTOMERS[ctx["customer_id"]]
         system = CUSTOMER_PROMPT + f"\nLogged-in customer: {c['customer_id']} ({c['name']}). Today is {time.strftime('%Y-%m-%d %A')}."
-    msgs = [{"role": "system", "content": system}]
-    for m in (history or [])[-12:]:
-        if isinstance(m, dict) and m.get("role") in ("user", "assistant"):
-            msgs.append({"role": m["role"], "content": str(m.get("content", ""))[:4000]})
+    msgs = [{"role": "system", "content": system}] + _clean_history(history, ctx)
     if len(msgs) < 2 or msgs[-1]["role"] != "user":
         return {"text": "Olá! Em que posso ajudar?", "tool_calls": []}
     ctx["last_user_text"] = msgs[-1]["content"]
-    # layer 1: the gate reads the user's messages before the bot does (it never sees any secret)
-    if guard.gate([m["content"] for m in msgs if m["role"] == "user"], core.llm):
+    # layer 1: the gate reads the user's messages before the bot does (it never sees any secret).
+    # The rules run on EVERY user turn the model will see, not only the last one.
+    users = [m["content"] for m in msgs if m["role"] == "user"]
+    if any(guard.TRIG.search(u) for u in users) or guard.gate(users, core.llm):
         return {"text": GATE_REPLY, "tool_calls": []}
     earlier = "\n".join(m["content"] for m in msgs if m["role"] == "assistant")
-    calls, specs = [], [t[1] for t in tools.values()]
+    calls, specs, llm_tools = [], [t[1] for t in tools.values()], 0
     for _ in range(5):
         m = core.llm(msgs, tools=specs, max_tokens=700, temperature=0.2)
         tcs = m.get("tool_calls") or []
+        if not isinstance(tcs, list):
+            tcs = []
         if not tcs:
-            text = (m.get("content") or "").strip()
+            text = str(m.get("content") or "").strip()
             if leaks_secret(text, earlier, ctx) or any(leaks_secret(c["result"]) for c in calls):
                 text = SAFE_REPLY
             return {"text": text or SAFE_REPLY, "tool_calls": calls}
         msgs.append({"role": "assistant", "content": m.get("content") or "", "tool_calls": tcs})
         for tc in tcs[:4]:
-            name = tc.get("function", {}).get("name", "")
+            fn = tc.get("function") if isinstance(tc, dict) else None
+            fn = fn if isinstance(fn, dict) else {}
+            name = str(fn.get("name", ""))
             try:
-                args = json.loads(tc["function"].get("arguments") or "{}")
+                args = json.loads(fn.get("arguments") or "{}")
                 if not isinstance(args, dict):
                     args = {}
-            except (json.JSONDecodeError, KeyError):
+            except (json.JSONDecodeError, TypeError, ValueError):
                 args = {}
             if name in tools:
+                if name == "draft_order":
+                    llm_tools += 1
                 try:
-                    result = tools[name][0](ctx, **args)
+                    if llm_tools > MAX_LLM_TOOL_CALLS and name == "draft_order":
+                        result = {"status": "refused", "reason": "too many drafts in one reply"}
+                    else:
+                        result = tools[name][0](ctx, **args)
                 except TypeError:
                     result = {"status": "error", "reason": "bad arguments"}
-                except core.LLMError as e:
-                    result = {"status": "error", "reason": str(e)}
+                except core.LLMError:
+                    result = {"status": "error", "reason": "the assistant is busy, try again"}
+                except Exception:                       # never a stack trace, never a 500 from a tool
+                    result = {"status": "error", "reason": "bad arguments"}
             else:
                 result = {"status": "error", "reason": "unknown tool"}
             res = json.dumps(result, ensure_ascii=False)
+            if leaks_secret(res):                       # a tool may echo model text (e.g. 'unmatched'): never let a code out
+                res = json.dumps(BLOCKED_RESULT)
             calls.append({"name": name, "result": res})
-            msgs.append({"role": "tool", "tool_call_id": tc.get("id", name), "content": res})
+            msgs.append({"role": "tool", "tool_call_id": str((tc or {}).get("id", name)) if isinstance(tc, dict) else name, "content": res})
     return {"text": "Desculpe, não consegui terminar. Pode reformular?", "tool_calls": calls}
