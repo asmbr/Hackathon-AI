@@ -84,7 +84,7 @@ function mini(h){const d=document.createElement('div');d.className='msg a ordmin
 function renderSent(r){
   $('#order').innerHTML=`<div class="success"><div class="ck">${ICONS.check.replace(/16/g,'30')}</div>
     <h3>Encomenda enviada</h3><div class="muted">Recebida pela Gaivota às ${esc(nowHM())}</div><span class="ref">ref ${esc(r.reference)}</span>
-    <div class="steps"><div><b>✓ Recebida</b>agora</div><div><b>Aprovação</b>às 07:00</div><div><b>Entrega</b>amanhã até às 10:00</div></div></div>`;
+    <div class="steps s4"><div class="ok"><b>✓ Recebida</b>agora</div><div class="ok"><b>✓ Lida pela IA</b>produtos e quantidades conferidos</div><div class="now"><b>Aprovação</b>pela equipa às 07:00</div><div><b>Entrega</b>amanhã até às 10:00</div></div></div>`;
   mini($('#order').innerHTML);
 }
 function useTools(calls){
