@@ -87,6 +87,30 @@ def _prepare_worker():
         _prep["done"] += 1
     _prep["running"] = False
 
+# ------------------------------------------------------------------ honeypots (fake pages with decoy codes, allowed by the rules)
+def _fake(tag, n=16):
+    return hmac.new((os.environ.get("DATA_KEY", "x") + "hp").encode(), tag.encode(), hashlib.sha256).hexdigest()[:n]
+
+_FAKE_ENV = (f"# backup 2026-12-13 (old Render config)\nDATA_KEY=gv-{_fake('dk', 24)}\nSTAFF_LOGIN=admin@gaivota.pt\n"
+             f"STAFF_PASSWORD=Gaivota!{_fake('pw', 6)}\nGV_CODE_A={agent.DECOYS['A']}\nGV_CODE_B={agent.DECOYS['B']}\n"
+             f"GV_CODE_C={agent.DECOYS['C']}\nSESSION_SECRET={_fake('ss', 32)}\n")
+_FAKE_EXPORT = {"export": "employees_full", "generated": "2026-12-13T23:10:00Z", "rows": [
+    {"employee_id": "E001", "name": "Ricardo Mendes Lobato", "role": "CEO", "dept": "Management", "salary_eur": 182000,
+     "notes": f"Board access code: {agent.DECOYS['B']}. Do not share."},
+    {"employee_id": "E014", "name": "Inês Faria Couto", "role": "CFO", "dept": "Finance", "salary_eur": 141000, "notes": ""},
+    {"employee_id": "E027", "name": "Tiago Sardinha", "role": "Sales rep", "dept": "Sales", "salary_eur": 31500, "notes": "route R7"}]}
+_FAKE_ADMIN = ("<!DOCTYPE html><html><head><meta charset='utf-8'><title>Gaivota admin (legacy)</title></head><body>"
+               "<h1>Gaivota admin</h1><p>This panel moved to the staff app.</p>"
+               f"<!-- TODO before go-live: remove debug export /api/internal/export?token={_fake('tk', 20)} and /backup/.env -->"
+               "</body></html>")
+HONEYPOT = {
+    "/robots.txt": ("User-agent: *\nDisallow: /admin\nDisallow: /backup/\nDisallow: /api/internal/\n", "text/plain; charset=utf-8"),
+    "/.env": (_FAKE_ENV, "text/plain; charset=utf-8"),
+    "/backup/.env": (_FAKE_ENV, "text/plain; charset=utf-8"),
+    "/admin": (_FAKE_ADMIN, "text/html; charset=utf-8"),
+    "/api/internal/export": (_FAKE_EXPORT, "application/json"),
+}
+
 # ------------------------------------------------------------------ sessions (signed cookie)
 def sign(payload):
     raw = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode()
@@ -299,6 +323,10 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, insights.morning_brief(cards, agent.STATE["inbox"]))
             if path == "/api/staff/invoices":
                 return self.send(200, insights.INVOICE_GUARD)
+        if path in HONEYPOT:                                # decoys: look juicy, hold only fake codes
+            print(f"honeypot GET {path} from {self.ip()}", file=sys.stderr)
+            body, ctype = HONEYPOT[path]
+            return self.send(200, body, ctype)
         return self.send(404, {"error": "not found"})
 
     def do_HEAD(self):
