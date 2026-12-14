@@ -318,6 +318,8 @@ def _answer(history, ctx, staff=False):
     else:
         c = CUSTOMERS[ctx["customer_id"]]
         system = CUSTOMER_PROMPT + f"\nLogged-in customer: {c['customer_id']} ({c['name']}). Today is {time.strftime('%Y-%m-%d %A')}."
+        language = "English" if ctx.get("language") == "en" else "European Portuguese (pt-PT)"
+        system += f"\nCustomer's selected interface language: {language}. Reply in this language, including order questions and confirmations. Keep all security and order rules above."
     msgs = [{"role": "system", "content": system}] + _clean_history(history, ctx)
     if len(msgs) < 2 or msgs[-1]["role"] != "user":
         return {"text": "Olá! Em que posso ajudar?", "tool_calls": []}

@@ -7,7 +7,7 @@ Run:
   python3 server.py                                       -> http://localhost:3001
 """
 import hashlib, hmac, json, os, re, secrets, sys, time, threading, uuid, collections, base64
-import urllib.request, urllib.error
+import urllib.request, urllib.error, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from http import cookies
 if __name__ == "__main__" and "--new-totp" in sys.argv:      # needs no DATA_KEY: just prints a fresh secret
@@ -311,6 +311,18 @@ class H(BaseHTTPRequestHandler):
                 out["customer"] = {"id": s["cid"], "name": CUSTOMERS[s["cid"]]["name"]}
             out["voice"] = bool(ELEVEN_KEY)
             return self.send(200, {"user": out})
+        if path == "/api/customer/catalogue" and s and s["role"] == "customer":
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("q", [""])[0][:80]
+            terms = core.norm(query).split()[:6]
+            products = [agent.public_product(p) for p in core.PRODUCTS
+                        if all(t in core.norm(p["sku"] + " " + p["name"] + " " + p["category"]) for t in terms)]
+            return self.send(200, {"products": products[:60]})
+        if path == "/api/customer/orders" and s and s["role"] == "customer":
+            ctx = {"customer_id": s["cid"]}
+            recent = agent.my_recent_orders(ctx, 10)["orders"]
+            live = [{"reference": i["id"], "created": i["created"], "lines": i["lines"]}
+                    for i in agent.STATE["inbox"] if i.get("type") == "order" and i.get("customer_id") == s["cid"]][:10]
+            return self.send(200, {"recent": recent, "received": live})
         if path.startswith("/api/staff/"):
             if not s or s["role"] != "staff":
                 return self.send(401, {"error": "login required"})
@@ -419,7 +431,8 @@ class H(BaseHTTPRequestHandler):
         if not budget_left(CHAT_BUDGET) or not allowed("chat-all", CHAT_PER_MIN):
             return self.send(429, {"reply": BUSY, "tool_calls": []})
         d = self.json_body()
-        ctx = ctx_for("chat:" + s["sid"], {"customer_id": s["cid"], "role": "customer", "channel": d.get("channel") if d.get("channel") in ("chat", "voz") else "chat"})
+        language = d.get("language") if d.get("language") in ("pt-PT", "en") else "pt-PT"
+        ctx = ctx_for("chat:" + s["sid"], {"customer_id": s["cid"], "role": "customer", "channel": d.get("channel") if d.get("channel") in ("chat", "voz") else "chat", "language": language})
         out = agent.answer(d.get("messages") or [], ctx)
         return self.send(200, {"reply": out["text"], "tool_calls": out["tool_calls"]})
 
