@@ -79,7 +79,7 @@
       <div class="tw"><table class="t" id="risk"></table></div></div>
     <div class="panel" id="p-route" style="display:none">
       <div class="ph"><div><h2>Tomorrow’s deliveries</h2><p>Every approved order, in driving order from the depot. The van leaves at 07:30.</p></div></div>
-      <div class="rmap"><div class="mapc"><svg id="rsvg" viewBox="0 0 600 400" role="img" aria-label="Map of Lisbon with the delivery route"></svg><span class="mapnote">Positions show the delivery area, not the exact address.</span></div>
+      <div class="rmap"><div class="mapc"><svg id="rsvg" viewBox="0 0 600 496" role="img" aria-label="Map of Lisbon with the delivery route"></svg><span class="mapnote">Positions show the delivery area, not the exact address.</span></div>
       <div class="rlist"><div class="rsum" id="rsum"></div><ol id="rstops"></ol></div></div>
     </div>
     <div class="panel" id="p-shield" style="display:none">
@@ -350,27 +350,69 @@ function celebrate(title,sub){success();const t=document.createElement('div');t.
   t.innerHTML=`<div class="tsun">☀️</div><div><b>${esc(title)}</b><span>${esc(sub||'')}</span></div>`;
   for(let i=0;i<14;i++){const c=document.createElement('i');c.className='cf';c.style.left=(8+Math.random()*84)+'%';c.style.animationDelay=(Math.random()*.4)+'s';c.style.background=['#f3c14b','#5bd68a','#6cc3e0','#fff'][i%4];t.append(c)}
   document.body.append(t);setTimeout(()=>t.classList.add('out'),3800);setTimeout(()=>t.remove(),4400)}
-// ---- delivery route (illustrative Lisbon map, no external map service) ----
-const ZONES=[['Belém',70,250],['Alcântara',150,232],['Campo de Ourique',205,170],['Estrela',240,215],['Bairro Alto',300,215],['Chiado',322,240],['Baixa',350,250],['Alfama',395,240],['Graça',400,195],['Príncipe Real',285,180],['Avenidas Novas',300,120],['Alvalade',340,70],['Areeiro',380,105],['Arroios',365,160],['Parque das Nações',520,95]];
-const DEPOT={name:'Depot',x:460,y:40};
+// ---- delivery route: real Lisbon geography drawn as inline SVG (no external map service, CSP 'self') ----
+// projection: lon -9.235..-9.080, lat 38.785..38.685 -> 600 x 496 (equirectangular, cos(lat) corrected)
+const GEO={w:-9.235,e:-9.080,n:38.785,s:38.685},MW=600,MH=496;
+const P=(lat,lon)=>[+((lon-GEO.w)/(GEO.e-GEO.w)*MW).toFixed(1),+((GEO.n-lat)/(GEO.n-GEO.s)*MH).toFixed(1)];
+const PL=pts=>pts.map(q=>P(q[0],q[1]).join(',')).join(' ');
+const ZONES=[['Belém',38.6975,-9.2065],['Alcântara',38.7045,-9.1770],['Campo de Ourique',38.7175,-9.1655],['Estrela',38.7125,-9.1600],['Bairro Alto',38.7135,-9.1455],
+  ['Chiado',38.7105,-9.1420],['Baixa',38.7110,-9.1370],['Alfama',38.7115,-9.1300],['Graça',38.7170,-9.1310],['Príncipe Real',38.7170,-9.1490],
+  ['Avenidas Novas',38.7385,-9.1485],['Alvalade',38.7530,-9.1430],['Areeiro',38.7420,-9.1335],['Arroios',38.7290,-9.1350],['Parque das Nações',38.7660,-9.0960]]
+  .map(z=>{const q=P(z[1],z[2]);return [z[0],q[0],q[1]]});
+// label offsets [dx, dy, anchor] so the dense centre stays readable
+const LBL={'Belém':[0,16,'middle'],'Alcântara':[-6,-8,'end'],'Campo de Ourique':[-9,3,'end'],'Estrela':[-6,13,'end'],'Príncipe Real':[0,-10,'middle'],
+  'Bairro Alto':[-8,2,'end'],'Chiado':[-4,16,'end'],'Baixa':[3,17,'start'],'Alfama':[7,4,'start'],'Graça':[8,0,'start'],'Arroios':[9,4,'start'],
+  'Areeiro':[9,4,'start'],'Avenidas Novas':[-9,4,'end'],'Alvalade':[0,-11,'middle'],'Parque das Nações':[-9,-6,'end']};
+const DEPOT=(()=>{const q=P(38.7480,-9.1035);return {name:'Depot · Marvila',x:q[0],y:q[1]}})();
+// north bank of the Tejo, west -> east, then closed through the water
+const SHORE=[[38.6950,-9.2350],[38.6935,-9.2250],[38.6915,-9.2160],[38.6955,-9.2000],[38.6975,-9.1880],[38.7000,-9.1770],[38.7035,-9.1680],[38.7045,-9.1600],
+  [38.7055,-9.1500],[38.7055,-9.1450],[38.7070,-9.1360],[38.7095,-9.1290],[38.7120,-9.1230],[38.7180,-9.1170],[38.7240,-9.1120],[38.7330,-9.1030],
+  [38.7450,-9.0975],[38.7560,-9.0930],[38.7650,-9.0920],[38.7750,-9.0905],[38.7850,-9.0890]];
+const SOUTH=[[38.6850,-9.2350],[38.6862,-9.2100],[38.6868,-9.1900],[38.6872,-9.1780],[38.6882,-9.1650],[38.6892,-9.1520],[38.6870,-9.1420],[38.6850,-9.1330]];
+const ROADS=[ // [class, points]
+  ['rd m',[[38.7480,-9.2050],[38.7500,-9.1900],[38.7560,-9.1700],[38.7585,-9.1570],[38.7620,-9.1420],[38.7660,-9.1300],[38.7690,-9.1150],[38.7720,-9.1020]]], // 2ª Circular
+  ['rd m',[[38.6990,-9.1775],[38.7100,-9.1740],[38.7220,-9.1680],[38.7320,-9.1640],[38.7450,-9.1640],[38.7600,-9.1660],[38.7850,-9.1680]]], // Eixo Norte-Sul
+  ['rd',[[38.7155,-9.1410],[38.7200,-9.1450],[38.7255,-9.1500]]], // Av. da Liberdade
+  ['rd',[[38.7255,-9.1500],[38.7300,-9.1475],[38.7345,-9.1450],[38.7410,-9.1465],[38.7480,-9.1485],[38.7560,-9.1520],[38.7600,-9.1560]]], // Av. da República
+  ['rd',[[38.7170,-9.1360],[38.7250,-9.1355],[38.7330,-9.1350],[38.7425,-9.1335]]], // Av. Almirante Reis
+  ['rd',[[38.7425,-9.1335],[38.7480,-9.1300],[38.7560,-9.1270],[38.7660,-9.1250]]], // Av. Gago Coutinho
+  ['rd',[[38.7425,-9.1335],[38.7470,-9.1230],[38.7480,-9.1100],[38.7480,-9.1035]]], // Av. EUA -> Marvila
+  ['rd',[[38.6975,-9.2150],[38.6995,-9.2000],[38.7020,-9.1850],[38.7040,-9.1700],[38.7065,-9.1550],[38.7075,-9.1440],[38.7085,-9.1360],[38.7130,-9.1250],[38.7250,-9.1140],[38.7350,-9.1060],[38.7480,-9.1035],[38.7600,-9.0980],[38.7720,-9.0960]]], // riverside
+  ['rd',[[38.7255,-9.1500],[38.7280,-9.1600],[38.7310,-9.1700],[38.7350,-9.1850],[38.7400,-9.2000]]], // A5 / Duarte Pacheco
+  ['rd',[[38.7345,-9.1450],[38.7360,-9.1350],[38.7340,-9.1250]]],
+];
+const GREEN=[[[38.7420,-9.2150],[38.7430,-9.1950],[38.7360,-9.1800],[38.7230,-9.1790],[38.7120,-9.1900],[38.7090,-9.2080],[38.7180,-9.2220],[38.7320,-9.2250]], // Monsanto
+  [[38.7325,-9.1565],[38.7330,-9.1515],[38.7262,-9.1505],[38.7258,-9.1555]]]; // Parque Eduardo VII
+const AIRPORT=[[38.7850,-9.1500],[38.7850,-9.1180],[38.7740,-9.1180],[38.7680,-9.1320],[38.7720,-9.1460]];
 function jit(id,k){let h=k*2654435761>>>0;for(const ch of String(id))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return h}
 function zoneOf(id){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;return ZONES[h%ZONES.length]}
 function renderRoute(){
   const seen={},stops=[];
   INBOX.queue.filter(x=>x.card&&(x.state==='approved'||x.card.status==='green')).forEach(x=>{if(seen[x.customer_id])return;seen[x.customer_id]=1;
-    const z=zoneOf(x.customer_id);stops.push({name:x.customer,zone:z[0],x:z[1]+(jit(x.customer_id,1)%29-14),y:z[2]+(jit(x.customer_id,7)%23-11),lines:x.card.lines.length,ok:x.state==='approved'})});
+    const z=zoneOf(x.customer_id);stops.push({name:x.customer,zone:z[0],x:z[1]+(jit(x.customer_id,1)%17-8),y:z[2]+(jit(x.customer_id,7)%17-8),lines:x.card.lines.length,ok:x.state==='approved'})});
   // nearest-neighbour from the depot
   const order=[];let cur=DEPOT,left=stops.slice();
   while(left.length){left.sort((a,b)=>Math.hypot(a.x-cur.x,a.y-cur.y)-Math.hypot(b.x-cur.x,b.y-cur.y));cur=left.shift();order.push(cur)}
   const pts=[DEPOT,...order].map(p=>p.x+','+p.y).join(' ');
-  const river='M0 300 C80 275 160 268 250 275 S420 290 480 255 S560 170 600 150 L600 400 L0 400Z';
-  $('#rsvg').innerHTML=`<defs><linearGradient id="rv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4670"/><stop offset="1" stop-color="#0b1f33"/></linearGradient></defs>
-    <rect width="600" height="400" fill="#f4efe6"/><g stroke="#e4dccd" stroke-width="1">${Array.from({length:12},(_,i)=>`<path d="M${i*55} 0 L${i*55-40} 300"/>`).join('')}${Array.from({length:6},(_,i)=>`<path d="M0 ${i*55} L600 ${i*55-20}"/>`).join('')}</g>
-    <path d="${river}" fill="url(#rv)"/><text x="120" y="345" class="rvt">Rio Tejo</text>
-    ${ZONES.map(z=>`<text x="${z[1]}" y="${z[2]-12}" class="zt">${esc(z[0])}</text>`).join('')}
+  const water=PL(SHORE)+' '+MW+',0 '+MW+','+MH+' 0,'+MH;
+  const br=[P(38.6995,-9.1775),P(38.6855,-9.1770)];
+  $('#rsvg').innerHTML=`<defs><linearGradient id="rv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4049"/><stop offset="1" stop-color="#0a1c21"/></linearGradient>
+    <pattern id="wv" width="40" height="14" patternUnits="userSpaceOnUse"><path d="M0 7c5-4 10-4 15 0s10 4 15 0 10-4 10-2" fill="none" stroke="#00edd6" stroke-opacity=".07" stroke-width="1.2"/></pattern></defs>
+    <rect width="${MW}" height="${MH}" class="land"/>
+    ${GREEN.map(g=>`<polygon points="${PL(g)}" class="park"/>`).join('')}<polygon points="${PL(AIRPORT)}" class="apt"/>
+    <g class="roads">${ROADS.map(r=>`<polyline points="${PL(r[1])}" class="${r[0]}"/>`).join('')}</g>
+    <polygon points="${water}" fill="url(#rv)"/><polygon points="${water}" fill="url(#wv)"/>
+    <polygon points="${PL(SOUTH)} ${P(38.685,-9.133).join(',')} 0,${MH}" class="land s"/>
+    <line x1="${br[0][0]}" y1="${br[0][1]}" x2="${br[1][0]}" y2="${br[1][1]}" class="bridge"/>
+    <text x="${P(38.7230,-9.2050)[0]}" y="${P(38.7230,-9.2050)[1]}" class="pt">Monsanto</text>
+    <text x="${P(38.7790,-9.1340)[0]}" y="${P(38.7790,-9.1340)[1]}" class="pt">Airport</text>
+    <text x="${P(38.6960,-9.1550)[0]}" y="${P(38.6960,-9.1550)[1]}" class="rvt">Rio Tejo</text>
+    <text x="${P(38.7350,-9.0900)[0]}" y="${P(38.7350,-9.0900)[1]}" class="rvt">Tejo</text>
     ${order.length?`<polyline points="${pts}" class="rline"/>`:''}
+    ${ZONES.map(z=>{const o=LBL[z[0]]||[0,-8,'middle'];return `<circle cx="${z[1]}" cy="${z[2]}" r="2" class="zd"/><text x="${z[1]+o[0]}" y="${z[2]+o[1]}" style="text-anchor:${o[2]}" class="zt">${esc(z[0])}</text>`}).join('')}
     <g class="depot"><rect x="${DEPOT.x-16}" y="${DEPOT.y-12}" width="32" height="24" rx="6"/><text x="${DEPOT.x}" y="${DEPOT.y+4}">🚚</text></g>
-    ${order.map((p,i)=>`<g class="stop" style="animation-delay:${.15+i*.06}s"><circle cx="${p.x}" cy="${p.y}" r="11"/><text x="${p.x}" y="${p.y+4}">${i+1}</text></g>`).join('')}`;
+    ${order.map((p,i)=>`<g class="stop" style="animation-delay:${.15+i*.06}s"><circle cx="${p.x}" cy="${p.y}" r="9"/><text x="${p.x}" y="${p.y+4}">${i+1}</text></g>`).join('')}
+    <g class="compass" transform="translate(${MW-34},34)"><circle r="16"/><path d="M0-11L4 2H-4Z"/><text y="12">N</text></g>`;
   let t=7*60+30;const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
   $('#rstops').innerHTML=order.length?order.map((p,i)=>{t+=i?14:20;return `<li><span class="sn">${i+1}</span><div><b>${esc(p.name)}</b><span>${esc(p.zone)} · ${esc(p.lines)} products${p.ok?' · ✓ approved':''}</span></div><time>${hm(t)}</time></li>`}).join(''):'';
   $('#rsum').innerHTML=order.length?`<b>${order.length} stops</b><span>Van leaves 07:30 · back ≈ ${hm(t+25)}</span>`:
