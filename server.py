@@ -315,8 +315,8 @@ class H(BaseHTTPRequestHandler):
         d = self.json_body()
         kind = "staff"
         user, pw = LOGINS[kind]
-        if not (hmac.compare_digest(str(d.get("user", "")).strip().lower(), user.lower())
-                and hmac.compare_digest(str(d.get("password", "")), pw)):
+        if not (hmac.compare_digest(str(d.get("user", "")).strip().lower().encode(), user.lower().encode())
+                and hmac.compare_digest(str(d.get("password", "")).encode(), pw.encode())):     # bytes: non-ASCII input is a 401, not a 500
             time.sleep(0.5)
             return self.send(401, {"error": "Utilizador ou palavra-passe errados"})
         payload = {"role": kind}

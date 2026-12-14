@@ -227,6 +227,8 @@ st, b, _ = req("GET", "/api/staff/metrics", headers={"Cookie": staff})
 check("staff endpoint works with staff session", st == 200, st)
 st, b, _ = req("POST", "/api/login", {"user": ["x"], "password": {"a": 1}})
 check("login type confusion: 401 not 500", st in (401, 429), st)
+st, b, _ = req("POST", "/api/login", {"user": "staff@demo.pt", "password": "pálavra-ção"})
+check("login non-ASCII password: 401 not 500", st in (401, 429), st)
 
 # arena flood: per-session cap, then global cap; staff keeps working
 server._hits.clear()
